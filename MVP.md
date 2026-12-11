@@ -14,7 +14,7 @@ Versão do documento: 1.0 · 11/12/2026
 | **Proposta** | Um app só, instalável, que funciona offline e salva tudo num `.json` que a pessoa controla, com exportação em CSV e JSON. |
 | **Público** | Usuário comum de Linux ou Windows, sem conhecimento técnico. |
 | **Diferenciais** | Dados 100% locais · personalizável (nome, foto, cor) · IA opcional (inclusive local, via Ollama) · importa extrato OFX do banco. |
-| **Situação** | Protótipo funcional validado (52 testes automáticos passando). Próximo passo: empacotar com Tauri 2. |
+| **Situação** | Protótipo funcional validado (64 testes da interface passando). Fase 1 (app Tauri 2) escrita; falta compilar e testar os instaladores. |
 
 ---
 
@@ -184,9 +184,12 @@ Testes automáticos em `testes/` (pytest + Playwright + Chromium, data fixa e da
 ```
 meu-controle/
 ├── MVP.md                       este documento
-├── LEIA-ME.md                   como abrir e testar
-├── prototipo/meu-controle.html  protótipo completo (um arquivo só)
-├── testes/                     52 testes automáticos (pytest)
+├── LEIA-ME.md                   como instalar, abrir e testar
+├── PLANO-IMPLEMENTACAO.md       validação e plano por fases
+├── app/                         interface (index.html, css/, js/)
+├── src-tauri/                   núcleo Rust do app instalado (Tauri 2)
+├── .github/workflows/           testes e instaladores (GitHub Actions)
+├── testes/                      64 testes da interface (pytest) + testes do núcleo em src-tauri
 └── exemplos/
     ├── dados-exemplo.json       arquivo de dados de exemplo para importar
     └── extrato-exemplo.ofx      extrato bancário de exemplo

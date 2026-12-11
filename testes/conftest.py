@@ -14,7 +14,7 @@ import pytest
 from playwright.sync_api import sync_playwright
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
-URL = (RAIZ / "prototipo" / "meu-controle.html").as_uri()
+URL = (RAIZ / "app" / "index.html").as_uri()
 OFX = RAIZ / "exemplos" / "extrato-exemplo.ofx"
 KEY = "meu-controle.v1"
 KEY_IA = "meu-controle.ia"
@@ -164,3 +164,80 @@ def app_celular(navegador, tmp_path):
     a = App(page, tmp_path)
     yield a
     ctx.close()
+
+
+# ---------- app instalado (Tauri) simulado ----------
+# Imita o núcleo Rust em memória: um "disco" com arquivos, data de modificação, backups e o seletor de arquivos.
+# Assim os testes cobrem toda a parte do app que conversa com o núcleo, sem precisar compilar o Tauri.
+MOCK_TAURI = r"""
+(() => {
+  const M = window.__MOCK = Object.assign({
+    arquivo: 'C:/Users/teste/AppData/Roaming/MeuControle/dados.json',
+    disco: {}, mtime: {}, conhecido: undefined, backups: {}, escolher: null,
+    atraso: 0, emAndamento: 0, maxSimultaneas: 0, chamadas: [],
+  }, JSON.parse(%s));
+  const espera = ms => new Promise(r => setTimeout(r, ms));
+  const cmds = {
+    carregar() { M.conhecido = M.mtime[M.arquivo]; return { conteudo: M.disco[M.arquivo] ?? null, caminho: M.arquivo }; },
+    async salvar({ conteudo, forcar }) {
+      M.emAndamento++; M.maxSimultaneas = Math.max(M.maxSimultaneas, M.emAndamento);
+      try {
+        await espera(M.atraso);
+        JSON.parse(conteudo);
+        if (M.arquivo in M.disco && !forcar && M.mtime[M.arquivo] !== M.conhecido) throw 'ALTERADO_FORA';
+        M.disco[M.arquivo] = conteudo; M.mtime[M.arquivo] = (M.mtime[M.arquivo] || 0) + 1; M.conhecido = M.mtime[M.arquivo];
+        return { caminho: M.arquivo };
+      } finally { M.emAndamento--; }
+    },
+    alterado_fora() { return M.arquivo in M.disco && M.mtime[M.arquivo] !== M.conhecido; },
+    escolher_arquivo() { return M.escolher; },
+    ler_arquivo({ caminho }) { if (!(caminho in M.disco)) throw 'arquivo não encontrado'; return M.disco[caminho]; },
+    usar_arquivo({ caminho }) { M.arquivo = caminho; M.conhecido = M.mtime[caminho]; return { caminho }; },
+    mover_para({ caminho, conteudo }) { M.disco[caminho] = conteudo; M.mtime[caminho] = 1; M.arquivo = caminho; M.conhecido = 1; return { caminho }; },
+    gravar_texto({ caminho, conteudo }) { M.disco[caminho] = conteudo; return null; },
+    listar_backups() { return Object.keys(M.backups).sort().reverse(); },
+    ler_backup({ nome }) { return M.backups[nome]; },
+  };
+  window.__TAURI__ = { core: { invoke: async (cmd, args) => { M.chamadas.push(cmd); return cmds[cmd](args || {}); } } };
+})();
+"""
+
+
+class AppTauri(App):
+    def mock(self, expr="__MOCK"):
+        return self.page.evaluate(f"JSON.parse(JSON.stringify(window.{expr}))")
+
+    def disco(self):
+        m = self.mock()
+        return json.loads(m["disco"][m["arquivo"]]) if m["arquivo"] in m["disco"] else None
+
+
+@pytest.fixture
+def app_tauri(navegador, tmp_path):
+    """Fábrica: app_tauri(disco={...}, backups={...}, ...) abre o app como se fosse o instalado."""
+    criados = []
+
+    def abrir(dados=None, **mock):
+        ctx = _contexto(navegador, viewport={"width": 1280, "height": 900})
+        page = ctx.new_page()
+        page.clock.set_fixed_time(AGORA)
+        cfg = dict(mock)
+        arquivo = cfg.setdefault("arquivo", "C:/Users/teste/AppData/Roaming/MeuControle/dados.json")
+        if dados is not None:
+            cfg.setdefault("disco", {})[arquivo] = dados if isinstance(dados, str) else json.dumps(dados)
+            cfg.setdefault("mtime", {})[arquivo] = 1
+        cfg["backups"] = {k: (v if isinstance(v, str) else json.dumps(v)) for k, v in cfg.get("backups", {}).items()}
+        page.add_init_script(MOCK_TAURI % json.dumps(json.dumps(cfg)))
+        a = AppTauri(page, tmp_path)
+        criados.append((ctx, a))
+        page.goto(URL)
+        page.wait_for_selector("#kSaldo", state="attached")
+        page.wait_for_function("window.__MOCK.chamadas.includes('carregar')")
+        page.wait_for_timeout(50)
+        return a
+
+    yield abrir
+    erros = [e for _, a in criados for e in a.erros]
+    for ctx, _ in criados:
+        ctx.close()
+    assert not erros, f"erros de JavaScript: {erros[:3]}"

@@ -1,0 +1,14 @@
+{
+  "name": "meu-controle",
+  "private": true,
+  "version": "0.1.0",
+  "description": "App pessoal de finanças, rotina e tarefas que guarda tudo num arquivo JSON local",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

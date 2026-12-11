@@ -64,16 +64,23 @@ Ordem: endurecer o protótipo → modularizar → Tauri → IA real → beta. Ca
 
 ### Fase 1 — App instalável Tauri 2 (≈ 2–3 semanas)
 
+**Status (11/12/2026):** código da Fase 1 escrito (T11–T18). ✅ = feito e testado; 🟡 = escrito, falta compilar e testar no app real. **Ainda não compilado:** esta máquina não tem Rust nem as Build Tools do Visual Studio; a compilação e os instaladores saem pelo GitHub Actions. Decisões e diferenças em relação ao plano:
+- T11 sem Vite: a interface virou `app/index.html` + `css/app.css` + `js/armazenamento.js` + `js/app.js`, servida direto pelo Tauri. Sem etapa de build no front, sem dependências de npm além do CLI do Tauri.
+- T13: o núcleo simulado em JavaScript (`testes/test_app_instalado.py`) cobre a conversa interface ↔ núcleo; 12 testes.
+- T14: o teste de "matar o processo 100 vezes" foi trocado por testes do núcleo que simulam o `.tmp` esquecido e 200 gravações seguidas sempre com JSON inteiro (`cargo test`). O teste real de queda de energia fica para a verificação dos instaladores.
+- Segurança extra: os comandos que leem ou gravam fora do arquivo de dados só aceitam caminhos escolhidos no seletor nativo; CSP sem script inline.
+- T17: workflow `instaladores.yml` escrito; ainda não executado. Teste nas distros-alvo (Ubuntu 22.04/24.04, Mint, Fedora) continua pendente.
+
 | Tarefa | Critério de pronto |
 |---|---|
-| T11. Separar o HTML em `index.html` + `css/` + `js/` (módulos: `dados`, `importar`, `ia`, `ui/*`) e adotar Vite só como bundler. Sem mudar comportamento. | Testes da fase 0.5 continuam verdes contra o build. |
-| T12. Criar projeto Tauri 2 (`src-tauri`), CSP estrita (`default-src 'self'`), sem `withGlobalTauri` além do necessário, capabilities mínimas. | Janela abre no Windows 11 e Ubuntu LTS. |
-| T13. Camada de armazenamento: interface `Armazenamento { carregar, salvar }` com duas implementações (navegador = `localStorage`/File System Access; Tauri = comandos Rust). O arquivo passa a ser a **única** fonte de verdade no app. | Editar o `.json` fora do app e reabrir mostra a versão do arquivo. |
-| T14. Núcleo Rust: `carregar()`, `salvar(dados)` com gravação segura (temporário + `fsync` + `rename`), lock simples, validação de JSON antes de gravar, debounce de 500 ms do lado JS. | Teste que mata o processo durante a gravação 100 vezes: arquivo sempre íntegro. |
-| T15. Backups: 1 por dia, mantém 7, pasta `backups/` ao lado do arquivo; tela para restaurar. | 8º dia apaga o mais antigo; restaurar funciona. |
-| T16. Pasta de dados configurável (padrão `%APPDATA%\MeuControle` / `~/.local/share/meu-controle`), detecção de alteração externa (mtime) com aviso. | Mover para pasta do Drive e voltar sem perda. |
-| T17. Instaladores via GitHub Actions: `windows-latest` (NSIS `.exe`; `.msi` opcional) e `ubuntu-22.04` (`.AppImage`, `.deb`). Testar WebKitGTK no Ubuntu 22.04/24.04, Mint e Fedora; fallback CSS para `light-dark()`/`color-mix()` se preciso. | Instala e abre nas 4 distros-alvo + Windows 10/11. |
-| T18. Remover `claude.use`, trocar downloads por diálogo nativo de salvar (`tauri-plugin-dialog`). | Exportar JSON/CSV grava onde o usuário escolhe. |
+| ✅ T11. Separar o HTML em `index.html` + `css/` + `js/` (módulos: `dados`, `importar`, `ia`, `ui/*`) e adotar Vite só como bundler. Sem mudar comportamento. | Testes da fase 0.5 continuam verdes contra o build. |
+| 🟡 T12. Criar projeto Tauri 2 (`src-tauri`), CSP estrita (`default-src 'self'`), sem `withGlobalTauri` além do necessário, capabilities mínimas. | Janela abre no Windows 11 e Ubuntu LTS. |
+| ✅ T13. Camada de armazenamento: interface `Armazenamento { carregar, salvar }` com duas implementações (navegador = `localStorage`/File System Access; Tauri = comandos Rust). O arquivo passa a ser a **única** fonte de verdade no app. | Editar o `.json` fora do app e reabrir mostra a versão do arquivo. |
+| 🟡 T14. Núcleo Rust: `carregar()`, `salvar(dados)` com gravação segura (temporário + `fsync` + `rename`), lock simples, validação de JSON antes de gravar, debounce de 500 ms do lado JS. | Teste que mata o processo durante a gravação 100 vezes: arquivo sempre íntegro. |
+| 🟡 T15. Backups: 1 por dia, mantém 7, pasta `backups/` ao lado do arquivo; tela para restaurar. | 8º dia apaga o mais antigo; restaurar funciona. |
+| 🟡 T16. Pasta de dados configurável (padrão `%APPDATA%\MeuControle` / `~/.local/share/meu-controle`), detecção de alteração externa (mtime) com aviso. | Mover para pasta do Drive e voltar sem perda. |
+| 🟡 T17. Instaladores via GitHub Actions: `windows-latest` (NSIS `.exe`; `.msi` opcional) e `ubuntu-22.04` (`.AppImage`, `.deb`). Testar WebKitGTK no Ubuntu 22.04/24.04, Mint e Fedora; fallback CSS para `light-dark()`/`color-mix()` se preciso. | Instala e abre nas 4 distros-alvo + Windows 10/11. |
+| 🟡 T18. Remover `claude.use`, trocar downloads por diálogo nativo de salvar (`tauri-plugin-dialog`). | Exportar JSON/CSV grava onde o usuário escolhe. |
 
 ### Fase 2 — IA de verdade (≈ 1–2 semanas)
 

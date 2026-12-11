@@ -1,399 +1,3 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Meu Controle</title>
-<meta name="claude:search" content="Protótipo de app de finanças pessoais, rotina e tarefas que guarda tudo num arquivo JSON local, sem banco de dados. Tem lançamentos, hábitos diários com sequência, tarefas com listas, prazos, recorrência e subtarefas, metas, assistente de IA opcional e importação de extrato OFX e CSV. Visual de dashboard fintech claro com menu lateral, cards brancos arredondados e destaques em roxo.">
-<style>
-/* VOICE: app pessoal moderno, amigável e limpo — números grandes, pouco ruído.
-   IDEA: dashboard fintech (referências Pinterest/Dribbble): menu lateral, cards brancos flutuando no cinza.
-   PICTURE: card de saldo roxo + anéis de progresso da rotina + listas de tarefas agrupadas por prazo.
-   COLOUR and TYPE: cinza #f3f4f8, branco, roxo #6d4aff, verde/vermelho só para entrada/saída/atraso. Plus Jakarta Sans se instalada; senão a fonte do sistema (nada é baixado da internet).
-   LAYOUT: sidebar 232px; grade 12 colunas de cards; abaixo de 760px a sidebar vira barra inferior. */
-:root{color-scheme:light dark;--bg:light-dark(#f3f4f8,#0e0e16);--card:light-dark(#fff,#181824);--ink:light-dark(#14141f,#ececf5);--mut:light-dark(#7b7f93,#9a9db3);--line:light-dark(#ebecf2,#262636);--v:#6d4aff;--v2:light-dark(color-mix(in srgb,var(--v) 11%,#fff),color-mix(in srgb,var(--v) 24%,#181824));--vt:light-dark(color-mix(in srgb,var(--v) 85%,#000),color-mix(in srgb,var(--v) 55%,#fff));--in:light-dark(#16a34a,#4ade80);--out:light-dark(#e5484d,#ff7a7f);--warn:light-dark(#d97706,#fbbf24)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Plus Jakarta Sans","Segoe UI Variable Text","Segoe UI",system-ui,Ubuntu,Cantarell,"Noto Sans","Helvetica Neue",Arial,sans-serif;overflow-x:clip}
-button,input,select,textarea{font:inherit;font-size:15px;color:inherit}
-button{min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
-button.pri{background:var(--v);border-color:var(--v);color:#fff}
-button:disabled{opacity:.5;cursor:not-allowed}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid color-mix(in srgb,var(--v) 55%,transparent);outline-offset:2px}
-input,select,textarea{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);width:100%;font-size:16px}
-textarea{padding:12px 14px;resize:vertical}
-.num{font-variant-numeric:tabular-nums;white-space:nowrap}
-.pos{color:var(--in)}.neg{color:var(--out)}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
-</head>
-<body>
-<style>
-.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
-.side{background:var(--card);border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
-.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;padding:0 10px 22px}
-.logo i{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,color-mix(in srgb,var(--v) 75%,#fff),var(--v));display:grid;place-items:center;flex:none;overflow:hidden;color:#fff;font-size:15px}
-.logo i img{width:100%;height:100%;object-fit:cover}
-.logo span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.side a{display:flex;align-items:center;gap:12px;padding:0 12px;min-height:44px;border-radius:12px;color:var(--mut);text-decoration:none;font-weight:600}
-.side a svg{width:20px;height:20px;flex:none}
-.side a.on{background:var(--v2);color:var(--vt)}
-.side a:hover:not(.on){color:var(--ink)}
-.side .sep{height:1px;background:var(--line);margin:8px 10px}
-.save{margin-top:auto;background:var(--bg);border-radius:14px;padding:14px;font-size:13px;color:var(--mut)}
-.save b{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:14px;margin-bottom:4px}
-.save b i{width:8px;height:8px;border-radius:50%;background:#f5a524}.save.ok b i{background:var(--in)}
-main{padding:28px clamp(16px,3vw,40px) 40px;max-width:1320px;width:100%}
-.head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:22px}
-.head h1{margin:0;font-size:clamp(24px,3vw,32px);line-height:1.1;font-weight:700;letter-spacing:-.02em}
-.head p{margin:2px 0 0;color:var(--mut)}
-.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-@media(max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.side{position:fixed;inset:auto 0 0 0;height:auto;flex-direction:row;justify-content:space-around;padding:6px;border-right:0;border-top:1px solid var(--line);z-index:5}.logo,.save,.side a span,.side .sep{display:none}.side a{padding:0 10px}main{padding-bottom:96px}}
-</style>
-<div class="app">
-<aside class="side">
-  <div class="logo"><i id="logoI"></i><span id="logoN">Meu Controle</span></div>
-  <a href="#visao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg><span>Visão geral</span></a>
-  <a href="#lancamentos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg><span>Lançamentos</span></a>
-  <a href="#metas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg><span>Metas</span></a>
-  <div class="sep"></div>
-  <a href="#rotina"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Rotina</span></a>
-  <a href="#tarefas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12l3 3 5-6"/></svg><span>Tarefas</span></a>
-  <a href="#assistente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.5l-1.8-5L5 9.7l5.2-1.8z"/><path d="M18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg><span>Assistente IA</span></a>
-  <a href="#config"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Configurações</span></a>
-  <div class="save" id="st"><b><i></i><span id="stt">Só neste navegador</span></b><span id="sts">Salve num arquivo para guardar no computador.</span></div>
-</aside>
-<main>
-  <div class="head">
-    <div style="display:flex;gap:14px;align-items:center"><span class="av0" id="hAv" hidden></span><div><h1 id="hT">Bom dia!</h1><p id="hS">Veja como está o seu dia.</p></div></div>
-    <div class="acts"><button id="bOpen">Abrir arquivo</button><button id="bSave">Salvar em arquivo</button><button class="pri" id="bNovo">+ Novo lançamento</button></div>
-  </div>
-
-<style>
-.view{display:none}.view.on{display:block}
-.g{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px}
-.c{background:var(--card);border-radius:20px;padding:20px;border:1px solid var(--line)}
-.c h3{margin:0;font-size:15px;font-weight:700}
-.ch{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
-.ch small{color:var(--mut);font-size:13px}
-.s3{grid-column:span 3}.s4{grid-column:span 4}.s5{grid-column:span 5}.s7{grid-column:span 7}.s8{grid-column:span 8}.s9{grid-column:span 9}.s12{grid-column:span 12}
-.hero{display:flex;flex-direction:column;background:linear-gradient(140deg,color-mix(in srgb,var(--v) 78%,#fff) 0%,var(--v) 60%,color-mix(in srgb,var(--v) 78%,#000) 100%);color:#fff;border:0;position:relative;overflow:hidden}
-.hero::after{content:"";position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.09)}
-.hero::before{content:"";position:absolute;right:30px;bottom:-90px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.06)}
-.hero small{opacity:.8;font-size:13px}
-.hero .big{font-size:clamp(32px,4vw,42px);font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:6px 0 18px}
-.hero .duo{margin-top:auto;display:grid;grid-template-columns:1fr 1fr;gap:10px;position:relative;z-index:1}
-.hero .duo div{background:rgba(255,255,255,.14);border-radius:14px;padding:10px 12px}
-.hero .duo span{display:block;font-size:12px;opacity:.85}.hero .duo b{font-size:16px}
-.fig{position:relative;height:190px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
-.lg{display:flex;gap:14px;font-size:13px;color:var(--mut)}.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-.gauge{position:relative;max-width:220px;margin:4px auto 0}
-.gauge svg{width:100%;display:block}
-.gauge div{position:absolute;left:0;right:0;bottom:6px;text-align:center}
-.gauge b{font-size:30px;font-weight:700;display:block;line-height:1}
-.gauge span{font-size:13px;color:var(--mut)}
-.hint{font-size:13px;color:var(--mut);text-align:center;margin:10px 0 0}
-.tx{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 0}
-.tx+.tx{border-top:1px solid var(--line)}
-.av{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-weight:700;font-size:15px}
-.tx small{display:block;color:var(--mut);font-size:12.5px}
-.cat{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;margin-bottom:12px;font-size:14px}
-.bar{grid-column:1/-1;height:8px;border-radius:8px;background:var(--bg);overflow:hidden}.bar b{display:block;height:100%;border-radius:8px}
-.sample{font-size:13px;color:var(--mut);margin:-12px 0 16px}
-.link{background:none;border:0;color:var(--vt);padding:0 4px;min-height:32px;font-size:13px}
-.empty{color:var(--mut);padding:24px 0;text-align:center}
-.hab{display:flex;align-items:center;gap:12px;padding:8px 0;cursor:pointer}
-.hab+.hab{border-top:1px solid var(--line)}
-.hab input{width:22px;height:22px;min-height:0;accent-color:var(--v);flex:none;margin:0}
-.hab.done span{color:var(--mut);text-decoration:line-through}
-.hab span small{display:block;color:var(--mut);font-size:12px;text-decoration:none}
-.rowring{display:flex;gap:16px;align-items:center;margin-bottom:10px}
-.rowring svg{flex:none}
-@media(max-width:1100px){.s3,.s4,.s5{grid-column:span 6}.s7,.s8,.s9{grid-column:span 12}.hero{grid-column:span 12}}
-@media(max-width:600px){.g{gap:12px}.s3,.s4,.s5,.s7,.s8,.s9{grid-column:span 12}}
-</style>
-<section class="view" id="v-visao">
-  <p class="sample" id="sampleNote" hidden>Dados de exemplo para você explorar. Apague em Configurações › Limpar tudo.</p>
-  <div class="g">
-    <div class="c hero s4"><small id="hMes">Saldo do mês</small><div class="big num" id="kSaldo"></div><div id="kEco" style="font-size:14px;opacity:.9;margin:-8px 0 18px;position:relative;z-index:1"></div>
-      <div class="duo"><div><span>Receitas</span><b class="num" id="kRec"></b></div><div><span>Despesas</span><b class="num" id="kDes"></b></div></div></div>
-    <div class="c s5"><div class="ch"><h3>Evolução</h3><div class="lg"><span><i style="background:var(--v)"></i>Receitas</span><span><i style="background:#ff9f43"></i>Despesas</span></div></div><div class="fig"><svg id="area"></svg></div></div>
-    <div class="c s3"><div class="ch"><h3>Orçamento</h3><input type="month" id="mes" style="width:auto;min-height:36px;padding:0 8px;font-size:13px" aria-label="Mês"></div>
-      <div class="gauge"><svg viewBox="0 0 200 112"><path d="M16 100 A84 84 0 0 1 184 100" fill="none" stroke="var(--v2)" stroke-width="16" stroke-linecap="round"/><path id="gArc" d="M16 100 A84 84 0 0 1 184 100" fill="none" stroke="var(--v)" stroke-width="16" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/></svg><div><b class="num" id="gPct">0%</b><span>da renda gasta</span></div></div>
-      <p class="hint" id="gHint"></p></div>
-    <div class="c s5"><div class="ch"><h3>Rotina de hoje</h3><button class="link" data-go="rotina">Abrir</button></div><div class="rowring" id="oRing"></div><div id="oHab"></div></div>
-    <div class="c s7"><div class="ch"><h3>Tarefas para hoje</h3><button class="link" data-go="tarefas">Ver todas</button></div><div id="oTar"></div></div>
-    <div class="c s7"><div class="ch"><h3>Últimas transações</h3><button class="link" data-go="lancamentos">Ver todas</button></div><div id="recent"></div></div>
-    <div class="c s5"><div class="ch"><h3>Gastos por categoria</h3><small id="catMes"></small></div><div id="cats"></div>
-      <div class="ch" style="margin:18px 0 10px"><h3>Metas</h3><button class="link" data-go="metas">Abrir</button></div><div id="mPrev"></div></div>
-  </div>
-</section>
-
-<style>
-.form{display:grid;grid-template-columns:10em minmax(0,2fr) minmax(0,1fr) 9.5em 8em auto;gap:10px;align-items:end}
-.form label{font-size:13px;color:var(--mut);display:grid;gap:6px;font-weight:500}
-.seg{display:flex;background:var(--bg);border-radius:12px;padding:3px;gap:3px}
-.seg label{flex:1;display:block}.seg input{position:absolute;opacity:0;width:1px}
-.seg span{display:grid;place-items:center;min-height:38px;border-radius:10px;font-weight:600;font-size:14px;color:var(--mut);cursor:pointer}
-.seg input:checked+span{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
-table{width:100%;border-collapse:collapse;font-size:14.5px}
-th{text-align:left;font-weight:600;color:var(--mut);font-size:12.5px;padding:10px 8px;border-bottom:1px solid var(--line)}
-td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
-td.r,th.r{text-align:right}
-.tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12.5px;font-weight:600;white-space:nowrap}
-.x{min-height:36px;padding:0 12px;font-size:13px;border-radius:10px}
-.tools{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 6px}.tools input,.tools select{width:auto;flex:1 1 180px}
-.form.f4{grid-template-columns:minmax(0,2fr) 11em 11em auto}.form.fH{grid-template-columns:minmax(0,2fr) 10em auto auto}
-@media(max-width:1000px){.form,.form.f4,.form.fH{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.form .w,.form.fH .dl{grid-column:1/-1}}
-@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);white-space:normal}.stack td:empty{display:none}}
-</style>
-<section class="view" id="v-lancamentos">
-  <div class="c">
-  <form class="form" id="fL">
-    <label>Tipo<div class="seg"><label><input type="radio" name="tipo" value="despesa" checked><span>Despesa</span></label><label><input type="radio" name="tipo" value="receita"><span>Receita</span></label></div></label>
-    <label class="w">Descrição<input id="lDesc" required placeholder="Ex.: iFood, Uber, Mercado"></label>
-    <label>Categoria<select id="lCat"></select></label>
-    <label>Data<input type="date" id="lData" required></label>
-    <label>Valor<input id="lVal" inputmode="decimal" required placeholder="0,00"></label>
-    <span class="btns" style="flex-wrap:nowrap"><button class="pri" id="lBtn">Adicionar</button><button type="button" id="lCancel" hidden>Cancelar</button></span>
-  </form>
-  <div class="tools"><input id="q" placeholder="Buscar descrição…" aria-label="Buscar"><select id="fMes" aria-label="Mês"></select><select id="fCat" aria-label="Categoria"></select></div>
-  <table class="stack"><thead><tr><th>Descrição</th><th>Categoria</th><th>Data</th><th class="r">Valor</th><th></th></tr></thead><tbody id="tL"></tbody></table>
-  <div class="empty" id="eL" hidden>Nenhum lançamento encontrado.</div>
-  </div>
-</section>
-
-<style>
-.goals{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px;margin-top:18px}
-.btns{display:flex;flex-wrap:wrap;gap:8px}
-</style>
-<section class="view" id="v-metas">
-  <div class="c"><form class="form f4" id="fM">
-    <label class="w">Meta<input id="mNome" required placeholder="Ex.: Reserva de emergência"></label>
-    <label>Valor alvo<input id="mAlvo" inputmode="decimal" required placeholder="0,00"></label>
-    <label>Já guardado<input id="mAtual" inputmode="decimal" placeholder="0,00"></label>
-    <button class="pri">Criar meta</button>
-  </form></div>
-  <div class="goals" id="mList"></div><div class="empty" id="eM" hidden>Nenhuma meta ainda.</div>
-</section>
-
-<style>
-.todayc{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
-.todayc .msg{color:var(--mut);font-size:14px;max-width:30ch}
-.periods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.per{background:var(--bg);border-radius:16px;padding:14px}
-.per h4{margin:0 0 6px;font-size:13px;color:var(--mut);font-weight:600;display:flex;justify-content:space-between}
-.hlist{display:grid;gap:0}
-.hrow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 6.5em auto auto;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
-.hrow small{color:var(--mut);font-size:12.5px;display:block}
-.week{display:flex;gap:4px}
-.dd{width:32px;height:38px;min-height:0;padding:0;border-radius:10px;font-size:11px;display:grid;place-items:center;line-height:1.1;font-weight:600;color:var(--mut);background:var(--bg);border:1px solid transparent}
-.dd.on{background:var(--v);color:#fff}
-.dd.off{opacity:.35}
-.dd.today{border-color:var(--v)}
-.streak{font-weight:700;font-size:14px}.streak small{font-weight:500}
-.dias{display:flex;gap:4px;flex-wrap:wrap}
-.dias label{display:block}.dias input{position:absolute;opacity:0;width:1px}
-.dias span{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:var(--bg);font-size:13px;font-weight:600;color:var(--mut);cursor:pointer}
-.dias input:checked+span{background:var(--v);color:#fff}
-.dias input:focus-visible+span{outline:3px solid color-mix(in srgb,var(--v) 55%,transparent)}
-@media(max-width:900px){.periods{grid-template-columns:minmax(0,1fr)}.hrow{grid-template-columns:minmax(0,1fr) auto;gap:8px}.hrow .week{grid-column:1/-1}}
-</style>
-<section class="view" id="v-rotina">
-  <div class="g">
-    <div class="c s4 todayc"><div id="rRing"></div><b id="rCount" style="font-size:18px"></b><span class="msg" id="rMsg"></span></div>
-    <div class="c s8"><div class="ch"><h3>Hoje</h3><small id="rData"></small></div><div class="periods" id="rPer"></div></div>
-    <div class="c s12">
-      <div class="ch"><h3>Seus hábitos</h3><small>Clique nos dias para marcar ou desmarcar</small></div>
-      <form class="form fH" id="fH" style="margin-bottom:8px">
-        <label class="w">Novo hábito<input id="hNome" required placeholder="Ex.: Ler 20 páginas"></label>
-        <label>Período<select id="hPer"><option value="manha">Manhã</option><option value="tarde">Tarde</option><option value="noite">Noite</option></select></label>
-        <label class="dl">Dias<div class="dias" id="hDias"></div></label>
-        <button class="pri">Adicionar</button>
-      </form>
-      <div class="hlist" id="hList"></div><div class="empty" id="eH" hidden>Nenhum hábito ainda. Comece com um pequeno.</div>
-    </div>
-  </div>
-</section>
-
-<style>
-.tgrid{display:grid;grid-template-columns:240px minmax(0,1fr);gap:18px;align-items:start}
-.lists{display:grid;gap:2px}
-.lists button{display:flex;justify-content:space-between;align-items:center;border:0;background:none;text-align:left;font-weight:600;color:var(--mut);min-height:42px;padding:0 12px}
-.lists button.on{background:var(--v2);color:var(--vt)}
-.lists button b{font-size:12.5px;font-weight:600;background:var(--bg);padding:1px 8px;border-radius:99px}
-.quick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}.quick input{flex:1 1 220px;width:auto}.quick button{flex:none;white-space:nowrap}
-.qhelp{font-size:12.5px;color:var(--mut);margin:0 0 14px}
-.qhelp code{background:var(--bg);padding:1px 6px;border-radius:6px;font-size:12px}
-.grp{margin-top:16px}
-.grp h4{margin:0 0 2px;font-size:13px;font-weight:700;display:flex;gap:8px;align-items:center}
-.grp h4 span{color:var(--mut);font-weight:500}
-.grp.late h4{color:var(--out)}
-.task{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
-.task>input{width:22px;height:22px;min-height:0;accent-color:var(--v);justify-self:center;margin:0}
-.tbody{display:block;text-align:left;border:0;background:none;padding:4px 0;min-height:0;font-weight:500;width:100%}
-.tbody b{font-weight:600;display:block}
-.task.done .tbody b{text-decoration:line-through;color:var(--mut)}
-.meta{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:12.5px;color:var(--mut);margin-top:2px;align-items:center}
-.meta .late{color:var(--out);font-weight:600}.meta .tod{color:var(--vt);font-weight:600}
-.pdot{width:10px;height:10px;border-radius:50%;margin-right:6px}
-.pdot.alta{background:var(--out)}.pdot.normal{background:var(--warn)}.pdot.baixa{background:var(--line)}
-details summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--mut);padding:6px 0;min-height:36px;display:flex;align-items:center}
-@media(max-width:900px){.tgrid{grid-template-columns:minmax(0,1fr)}.lists{display:flex;flex-wrap:wrap;gap:6px}.lists button{background:var(--bg);border-radius:99px}}
-</style>
-<section class="view" id="v-tarefas">
-  <div class="tgrid">
-    <div class="c"><div class="ch"><h3>Listas</h3></div><div class="lists" id="tLists"></div>
-      <form id="fLista" style="display:flex;gap:6px;margin-top:10px"><input id="nLista" placeholder="Nova lista" required style="min-height:40px"><button style="min-height:40px;padding:0 12px" aria-label="Criar lista">+</button></form></div>
-    <div class="c">
-      <form class="quick" id="fQ"><input id="qTit" required placeholder="Adicionar tarefa… ex.: Pagar luz sexta !alta #casa" aria-label="Nova tarefa"><button class="pri">Adicionar</button><button type="button" id="qMais">Mais opções</button></form>
-      <p class="qhelp">Atalhos: <code>hoje</code> <code>amanhã</code> <code>sexta</code> <code>25/12</code> para o prazo, <code>!alta</code> <code>!baixa</code> para prioridade, <code>#lista</code> para a lista.</p>
-      <input id="tBusca" placeholder="Buscar tarefas…" aria-label="Buscar tarefas">
-      <div id="tGrupos"></div><div class="empty" id="eT" hidden>Nada pendente aqui. Aproveite o dia.</div>
-      <details id="tFeitas" style="margin-top:14px"><summary id="tFeitasS">Concluídas</summary><div id="tFeitasL"></div></details>
-    </div>
-  </div>
-</section>
-
-<style>
-.prov{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:12px 0}
-.prov label{display:block}.prov input{position:absolute;opacity:0;width:1px}
-.prov span{display:grid;gap:2px;padding:12px;border-radius:14px;border:1px solid var(--line);cursor:pointer;font-weight:600;font-size:14px;min-height:64px}
-.prov span small{font-weight:500;color:var(--mut);font-size:12px}
-.prov input:checked+span{border-color:var(--v);background:var(--v2);color:var(--vt)}
-.prov input:focus-visible+span{outline:3px solid color-mix(in srgb,var(--v) 55%,transparent)}
-.f{display:grid;gap:6px;font-size:13px;color:var(--mut);font-weight:500;margin-top:10px}
-.note{font-size:13px;color:var(--mut);background:var(--bg);border-radius:12px;padding:10px 12px;margin-top:12px}
-.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;background:var(--bg);color:var(--mut)}
-.pill.ok{background:color-mix(in srgb,var(--in) 14%,transparent);color:var(--in)}
-.pill.err{background:color-mix(in srgb,var(--out) 14%,transparent);color:var(--out)}
-.ex{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
-.ex button{min-height:34px;font-size:13px;font-weight:500;border-radius:99px;padding:0 12px;background:var(--bg);border:0}
-.out{white-space:pre-wrap;background:var(--bg);border-radius:14px;padding:14px;margin-top:12px;font-size:14.5px}
-.act{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer}
-.act input{width:20px;height:20px;min-height:0;accent-color:var(--v);margin:2px 0 0}
-.tog{display:flex;justify-content:space-between;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
-.tog small{display:block;color:var(--mut);font-size:12.5px}
-.tog input{width:44px;height:24px;min-height:0;accent-color:var(--v);flex:none}
-.rule{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;font-size:14px}
-</style>
-<section class="view" id="v-assistente">
-  <div class="g" style="align-items:start">
-    <div class="c s5">
-      <div class="ch"><h3>Conectar uma IA</h3><span class="pill" id="iaSt">Desligada</span></div>
-      <p style="margin:0;color:var(--mut);font-size:14px">Opcional. Tudo continua funcionando sem IA. A chave fica só neste computador e nunca entra no arquivo exportado.</p>
-      <div class="prov" id="iaProv"></div>
-      <div id="iaCampos">
-        <label class="f">Modelo<input id="iaModel"></label>
-        <label class="f" id="iaKeyL">Chave de API<input id="iaKey" type="password" autocomplete="off" placeholder="Cole sua chave aqui"></label>
-        <label class="f" id="iaUrlL">Endereço do Ollama<input id="iaUrl" placeholder="http://localhost:11434"></label>
-        <div class="btns" style="margin-top:12px"><button class="pri" id="iaSalvar">Salvar conexão</button><button id="iaTestar">Testar</button><button id="iaDesl">Desconectar</button></div>
-      </div>
-      <p class="note">O que vai para a IA: só o texto do seu pedido e, quando necessário, totais do mês e nomes de categorias e listas. Nunca o arquivo inteiro.</p>
-    </div>
-    <div class="c s7">
-      <div class="ch"><h3>Peça em linguagem natural</h3></div>
-      <textarea id="iaCmd" rows="3" placeholder="Ex.: gastei 45 no ifood ontem e cria tarefa de pagar a luz na sexta"></textarea>
-      <div class="ex" id="iaEx"></div>
-      <div class="btns"><button class="pri" id="iaEnviar">Enviar</button><button id="iaResumo">Resumo da minha semana</button></div>
-      <div id="iaOut" hidden></div>
-    </div>
-    <div class="c s7">
-      <div class="ch"><h3>Automações</h3></div>
-      <label class="tog"><span>Categorizar lançamentos com IA<small>Quando nenhuma regra servir e a categoria estiver em “Automática”.</small></span><input type="checkbox" id="auCat"></label>
-      <label class="tog"><span>Sugerir subtarefas<small>Ao abrir uma tarefa sem subtarefas, mostra o botão “Quebrar em passos”.</small></span><input type="checkbox" id="auSub"></label>
-      <label class="tog" style="border:0"><span>Aviso de rotina<small>Mostra na visão geral os hábitos que ainda faltam hoje.</small></span><input type="checkbox" id="auRot"></label>
-    </div>
-    <div class="c s5">
-      <div class="ch"><h3>Regras sem IA</h3><small>Funcionam offline</small></div>
-      <p style="margin:0 0 8px;color:var(--mut);font-size:14px">Se a descrição contém a palavra, o lançamento vai para a categoria. Vale para novos lançamentos e importações.</p>
-      <div id="rList"></div>
-      <form id="fR" class="rule" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;margin-top:6px"><input id="rP" required placeholder="Palavra" aria-label="Palavra"><select id="rC" aria-label="Categoria"></select><button>Incluir</button></form>
-    </div>
-  </div>
-</section>
-
-<style>
-.cfg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 4px 4px 6px;border-radius:99px;background:var(--bg);font-size:14px;font-weight:500}
-.chip i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:700}
-.chip button{min-height:28px;padding:0 8px;border:0;background:none;color:var(--mut)}
-.file{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:12px;padding:0 18px;min-height:44px;cursor:pointer;font-weight:600;background:var(--card)}
-.file:focus-within{outline:3px solid color-mix(in srgb,var(--v) 55%,transparent)}
-pre{background:var(--bg);border-radius:12px;padding:14px;font-size:12.5px;max-height:240px;overflow:auto;margin:10px 0 0}
-.bank{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:12px;border-radius:14px;background:var(--bg);margin-top:10px}.bank>div{flex:1 1 180px}.bank .av{font-size:12px;flex:none}.bank button,.bank .file{white-space:nowrap;margin-left:auto}
-.bank b{display:block}.bank small{color:var(--mut)}
-.apar{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;align-items:center}
-.fotoBox{display:grid;gap:12px;justify-items:center}
-.foto{width:120px;height:120px;border-radius:32px;display:grid;place-items:center;font-size:44px;font-weight:700;color:#fff;background:linear-gradient(135deg,color-mix(in srgb,var(--v) 75%,#fff),var(--v));overflow:hidden}
-.foto img{width:100%;height:100%;object-fit:cover}
-.sw{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.sw button{width:40px;height:40px;min-height:0;padding:0;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 1px var(--line)}
-.sw button.on{box-shadow:0 0 0 3px var(--ink)}
-.sw label{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);cursor:pointer}
-.sw input[type=color]{width:44px;height:40px;padding:2px;border-radius:12px;cursor:pointer}
-.av0{width:44px;height:44px;border-radius:14px;overflow:hidden;display:grid;place-items:center;font-weight:700;color:#fff;background:linear-gradient(135deg,color-mix(in srgb,var(--v) 75%,#fff),var(--v));flex:none}
-.av0 img{width:100%;height:100%;object-fit:cover}
-@media(max-width:900px){.cfg{grid-template-columns:minmax(0,1fr)}.apar{grid-template-columns:minmax(0,1fr)}}
-</style>
-<section class="view" id="v-config"><div class="cfg">
-  <div class="c" style="grid-column:1/-1"><div class="ch"><h3>Aparência</h3><small>As mudanças aparecem na hora</small></div>
-    <div class="apar">
-      <div class="fotoBox"><div class="foto" id="fotoP"></div><div class="btns" style="justify-content:center"><label class="file">Escolher foto<input type="file" id="fotoIn" accept="image/*" hidden></label><button id="fotoDel">Remover</button></div></div>
-      <div>
-        <div class="two"><label class="f">Nome do app<input id="cApp" maxlength="28" placeholder="Meu Controle"></label><label class="f">Seu nome<input id="cNome" placeholder="Como quer ser chamado"></label></div>
-        <div class="f" style="margin-top:14px">Cor principal<div class="sw" id="sw"></div></div>
-        <div class="f" style="margin-top:14px">Tema<div class="seg" id="temaSeg" style="max-width:360px"><label><input type="radio" name="tema" value=""><span>Sistema</span></label><label><input type="radio" name="tema" value="light"><span>Claro</span></label><label><input type="radio" name="tema" value="dark"><span>Escuro</span></label></div></div>
-      </div>
-    </div>
-  </div>
-  <div class="c"><h3>Finanças</h3>
-    <label class="f">Moeda<select id="cMoeda"><option>BRL</option><option>USD</option><option>EUR</option></select></label>
-    <h3 style="margin-top:22px">Categorias</h3><div class="chips" id="chips"></div>
-    <form id="fC" style="display:flex;gap:8px"><input id="cNova" placeholder="Nova categoria" required><button>Incluir</button></form>
-  </div>
-  <div class="c"><h3>Conectar bancos</h3>
-    <div class="bank"><span class="av" style="background:var(--v2);color:var(--vt)">OFX</span><div><b>Importar extrato do banco</b><small>Todo banco exporta OFX ou CSV no app ou internet banking.</small></div><label class="file" style="margin-left:auto">Importar<input type="file" id="impOfx" accept=".ofx,.csv" hidden></label></div>
-    <div class="bank"><span class="av" style="background:var(--bg);color:var(--mut);border:1px solid var(--line)">OF</span><div><b>Open Finance automático</b><small>Via Meu Pluggy (gratuito para uso pessoal). Em validação.</small></div><button style="margin-left:auto" disabled>Em breve</button></div>
-    <h3 style="margin-top:22px">Seus dados</h3>
-    <p style="margin:8px 0 14px;color:var(--mut)">Tudo fica num único arquivo <b style="color:var(--ink)">.json</b> no seu computador. Nada de servidor nem banco de dados.</p>
-    <div class="btns"><button id="eJson">Exportar JSON</button><button id="eCsv">Exportar CSV</button><label class="file">Importar JSON<input type="file" id="imp" accept=".json,.csv" hidden></label><button id="clr" style="color:var(--out)">Limpar tudo</button></div>
-    <details style="margin-top:14px"><summary>Ver estrutura do arquivo</summary><pre id="prev"></pre></details>
-  </div>
-</div></section>
-</main>
-</div>
-
-<style>
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#14141f;color:#fff;padding:10px 12px 10px 18px;border-radius:14px;display:flex;gap:12px;align-items:center;font-size:14px;max-width:92vw;z-index:20;box-shadow:0 10px 30px rgba(0,0,0,.25)}
-.toast button{min-height:34px;background:transparent;color:#c7b8ff;border:0}
-.dlg{position:fixed;inset:0;background:rgba(10,10,25,.45);display:grid;place-items:center;z-index:10;padding:16px;overflow:auto}
-.dlg>div{background:var(--card);border-radius:20px;padding:22px;max-width:520px;width:100%}
-.dlg h3{margin:0 0 4px;font-size:18px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.sub{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:6px;align-items:center;margin-top:6px}
-.sub input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--v)}
-.sub input[type=text]{min-height:38px}
-@media(max-width:760px){.toast{bottom:84px}}
-@media(max-width:480px){.two{grid-template-columns:1fr}}
-</style>
-<div class="toast" id="toast" hidden><span id="tMsg"></span><button id="tUndo" hidden>Desfazer</button></div>
-<div class="dlg" id="dlg" hidden><div><p id="dMsg" style="margin-top:0"></p><div class="btns" style="justify-content:flex-end"><button id="dNo">Cancelar</button><button class="pri" id="dYes">Confirmar</button></div></div></div>
-<div class="dlg" id="tdlg" hidden><div role="dialog" aria-labelledby="tdH">
-  <h3 id="tdH">Tarefa</h3>
-  <label class="f">Título<input id="tdTit"></label>
-  <label class="f">Notas<textarea id="tdNotas" rows="2"></textarea></label>
-  <div class="two"><label class="f">Lista<select id="tdLista"></select></label><label class="f">Prazo<input type="date" id="tdPrazo"></label></div>
-  <div class="two"><label class="f">Prioridade<select id="tdPri"><option value="alta">Alta</option><option value="normal">Normal</option><option value="baixa">Baixa</option></select></label>
-    <label class="f">Repetir<select id="tdRec"><option value="">Não repete</option><option value="diaria">Todo dia</option><option value="semanal">Toda semana</option><option value="mensal">Todo mês</option></select></label></div>
-  <div class="f" style="margin-top:14px"><span style="display:flex;justify-content:space-between;align-items:center">Subtarefas<button type="button" class="link" id="tdIA" hidden>Quebrar em passos com IA</button></span><div id="tdSubs"></div>
-    <form id="tdSubF" style="display:flex;gap:6px;margin-top:6px"><input id="tdSubN" placeholder="Adicionar passo" style="min-height:38px"><button style="min-height:38px">+</button></form></div>
-  <div class="btns" style="justify-content:space-between;margin-top:18px"><button id="tdDel" style="color:var(--out)">Excluir</button><span class="btns"><button id="tdNo">Cancelar</button><button class="pri" id="tdOk">Salvar</button></span></div>
-</div></div>
-
-<script>
 {
 const $=id=>document.getElementById(id);
 const KEY='meu-controle.v1',KEYIA='meu-controle.ia',VERSAO=2;
@@ -494,14 +98,31 @@ function valida(o,info={}){
   r.tarefas.forEach(k=>{if(!config.listas.includes(k.lista))config.listas.push(k.lista)});
   info.descartados=desc;return r;
 }
-let S;try{S=valida(JSON.parse(localStorage.getItem(KEY)))}catch(e){S=exemplo()}
+const A=window.Armazenamento||{tauri:false};
+/* No navegador os dados vêm do localStorage; no app instalado, do arquivo (carregado em iniciar()). */
+let S;if(A.tauri)S=exemplo();else try{S=valida(JSON.parse(localStorage.getItem(KEY)))}catch(e){S=exemplo()}
+let bloqueado=A.tauri;/* no app, não grava nada até o arquivo ter sido lido com sucesso */
 let IA={prov:'',model:'',key:'',url:''};try{IA={...IA,...JSON.parse(localStorage.getItem(KEYIA)||'{}')}}catch(e){}
 let editL=null,handle=null,dl=null,undo=null,mesSel=hoje().slice(0,7),listaSel='',vista='visao',edId=null,edSubs=[];
 const fmt=v=>{try{return new Intl.NumberFormat('pt-BR',{style:'currency',currency:S.config.moeda}).format(v)}catch(e){return v.toFixed(2)}};
 
 function status(t,s,ok){$('stt').textContent=t;$('sts').textContent=s;$('st').classList.toggle('ok',!!ok)}
+const nomeArq=c=>String(c||'').split(/[\\/]/).pop();
+function avisoGravacao(r){
+  if(r.ok){status('Salvo no computador',nomeArq(r.info.caminho)+' · salvamento automático',true);return}
+  if(r.erro.includes('ALTERADO_FORA')){conflito();return}
+  status('Erro ao gravar',r.erro,false);toast('Não consegui gravar o arquivo: '+r.erro);
+}
+/* O arquivo mudou no disco por fora (ex.: Drive/Dropbox de outro computador). A pessoa escolhe qual versão fica. */
+async function conflito(){
+  if(conflito.aberto)return;conflito.aberto=true;
+  const usarDoArquivo=await confirma('O arquivo de dados foi alterado fora do app (por exemplo, pelo Drive em outro computador). Confirmar carrega a versão do arquivo e descarta as mudanças feitas aqui desde a última gravação. Cancelar mantém as mudanças daqui e sobrescreve o arquivo.');
+  conflito.aberto=false;
+  if(usarDoArquivo)await carregarDoArquivo();else A.salvar(JSON.stringify(S,null,2),avisoGravacao,true);
+}
 async function persist(){
   S.atualizadoEm=new Date().toISOString();
+  if(A.tauri){if(!bloqueado)A.salvar(JSON.stringify(S,null,2),avisoGravacao);render();return}
   /* Sem arquivo aberto, o localStorage é a única cópia: se falhar (cota cheia, modo privado), avisar. */
   try{localStorage.setItem(KEY,JSON.stringify(S));if(persist.falhou&&!handle)status('Só neste navegador','Salve num arquivo para guardar no computador.',false);persist.falhou=false}
   catch(e){if(!handle){status('Não foi salvo','O espaço do navegador acabou. Use “Salvar em arquivo” agora.',false);if(!persist.falhou)setTimeout(()=>toast('Não consegui salvar no navegador. Clique em “Salvar em arquivo” para não perder dados.'),0)}persist.falhou=true}
@@ -515,6 +136,7 @@ const snap=()=>JSON.parse(JSON.stringify(S));
 
 /* ---------- arquivos ---------- */
 async function baixar(nome,txt,mime){
+  if(A.tauri){try{const c=await A.escolher('salvar',nome.endsWith('.csv')?'csv':'json',nome);if(!c)return;await A.gravarTexto(c,txt);toast('Arquivo salvo: '+nomeArq(c))}catch(e){toast('Não consegui salvar: '+e)}return}
   if(dl){try{await dl.save({filename:nome,data:txt});toast('Arquivo '+nome+' gerado');return}catch(e){toast('Download cancelado ou bloqueado');return}}
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:mime}));a.download=nome;document.body.append(a);a.click();a.remove();toast('Arquivo '+nome+' gerado')}catch(e){toast('Este ambiente não permite download')}
 }
@@ -569,10 +191,12 @@ function importarLanc(L,u,origem){
 async function textoDe(f){const b=await f.arrayBuffer();try{return new TextDecoder('utf-8',{fatal:true}).decode(b)}catch(e){return new TextDecoder('windows-1252').decode(b)}}
 
 $('bOpen').onclick=async()=>{
+  if(A.tauri){try{const c=await A.escolher('abrir','json');if(!c)return;const info={};S=valida(JSON.parse(await A.lerArquivo(c)),info);delete S.exemplo;await A.usarArquivo(c);bloqueado=false;status('Salvo no computador',nomeArq(c)+' · salvamento automático',true);render();toast('Arquivo aberto: '+nomeArq(c))}catch(e){toast('Não deu para abrir: '+(e.message||e))}return}
   if(window.showOpenFilePicker){try{const[h]=await showOpenFilePicker({types:[{description:'Dados',accept:{'application/json':['.json']}}]});S=valida(JSON.parse(await (await h.getFile()).text()));delete S.exemplo;handle=h;await persist();toast('Arquivo aberto: '+h.name);return}catch(e){if(e.name==='AbortError')return}}
   $('imp').click();
 };
 $('bSave').onclick=async()=>{
+  if(A.tauri){try{const c=await A.escolher('salvar','json','meu-controle.json');if(!c)return;const r=await A.moverPara(c,JSON.stringify(S,null,2));bloqueado=false;status('Salvo no computador',nomeArq(r.caminho)+' · salvamento automático',true);toast('Agora os dados ficam em '+r.caminho)}catch(e){toast('Não consegui salvar: '+(e.message||e))}return}
   if(window.showSaveFilePicker){try{handle=await showSaveFilePicker({suggestedName:'meu-controle.json',types:[{description:'Dados',accept:{'application/json':['.json']}}]});await persist();toast('Salvando automaticamente em '+handle.name);return}catch(e){if(e.name==='AbortError')return}}
   baixar('meu-controle.json',JSON.stringify(S,null,2),'application/json');
 };
@@ -882,9 +506,36 @@ function rota(){const h=(location.hash||'#visao').slice(1);vista=TIT.hasOwnPrope
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+vista));
   document.querySelectorAll('.side a').forEach(a=>a.classList.toggle('on',a.hash==='#'+vista));
   cabecalho(vista);if(vista==='visao')drawArea();window.scrollTo(0,0)}
-window.addEventListener('hashchange',rota);rota();render();renderIA();
-if(window.claude?.use)claude.use('downloads').then(d=>{dl=d}).catch(()=>{});
+/* ---------- app instalado: carregar, backups, alteração externa ---------- */
+async function carregarDoArquivo(){
+  let r;try{r=await A.carregar()}catch(e){status('Erro ao ler','Não consegui ler o arquivo de dados: '+e,false);toast('Não consegui ler o arquivo de dados: '+e);return}
+  if(r.conteudo===null){S=exemplo();bloqueado=false;status('Salvo no computador',nomeArq(r.caminho)+' · salvamento automático',true);render();return}
+  try{const info={};S=valida(JSON.parse(r.conteudo),info);bloqueado=false;status('Salvo no computador',nomeArq(r.caminho)+' · salvamento automático',true);render();
+    if(info.descartados)toast(info.descartados+' item(ns) inválido(s) do arquivo foram ignorados')}
+  catch(e){
+    /* Arquivo danificado: não grava nada por cima. Oferece o backup mais recente. */
+    bloqueado=true;status('Arquivo danificado','Nada será gravado até você restaurar um backup.',false);render();
+    const B=await A.listarBackups().catch(()=>[]);
+    if(B.length&&await confirma('O arquivo de dados está danificado ('+e.message+'). Restaurar o backup mais recente ('+B[0]+')? O arquivo danificado é guardado ao lado, com outro nome.')){await restaurarBackup(B[0])}
+  }
 }
-</script>
-</body>
-</html>
+async function restaurarBackup(nome){
+  try{const u=bloqueado?null:snap();S=valida(JSON.parse(await A.lerBackup(nome)));delete S.exemplo;bloqueado=false;await persist();toast('Backup '+nome+' restaurado',u)}catch(e){toast('Não consegui restaurar: '+(e.message||e))}
+}
+async function renderBackups(){
+  if(!A.tauri)return;const B=await A.listarBackups().catch(()=>[]);
+  $('bkSel').innerHTML=B.length?B.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join(''):'<option value="">Nenhum backup ainda</option>';$('bkBtn').disabled=!B.length;
+}
+async function iniciar(){
+  window.addEventListener('hashchange',rota);
+  if(A.tauri){
+    $('bSave').textContent='Salvar como…';$('bkBox').hidden=false;
+    $('bkBtn').onclick=async()=>{const n=$('bkSel').value;if(n&&await confirma('Trocar os dados atuais pelo backup '+n+'? Você pode desfazer logo em seguida.'))restaurarBackup(n)};
+    window.addEventListener('focus',async()=>{if(bloqueado||conflito.aberto)return;try{if(await A.alteradoFora())conflito()}catch(e){}});
+    window.addEventListener('hashchange',()=>{if(vista==='config')renderBackups()});
+    await carregarDoArquivo();
+  }
+  rota();render();renderIA();renderBackups();
+}
+iniciar();
+}

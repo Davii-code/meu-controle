@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="css/app.css">
+<title>Meu Controle</title>
+</head>
+<body>
+<div class="app">
+<aside class="side">
+  <div class="logo"><i id="logoI"></i><span id="logoN">Meu Controle</span></div>
+  <a href="#visao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg><span>Visão geral</span></a>
+  <a href="#lancamentos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg><span>Lançamentos</span></a>
+  <a href="#metas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg><span>Metas</span></a>
+  <div class="sep"></div>
+  <a href="#rotina"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Rotina</span></a>
+  <a href="#tarefas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12l3 3 5-6"/></svg><span>Tarefas</span></a>
+  <a href="#assistente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.5l-1.8-5L5 9.7l5.2-1.8z"/><path d="M18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg><span>Assistente IA</span></a>
+  <a href="#config"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Configurações</span></a>
+  <div class="save" id="st"><b><i></i><span id="stt">Só neste navegador</span></b><span id="sts">Salve num arquivo para guardar no computador.</span></div>
+</aside>
+<main>
+  <div class="head">
+    <div style="display:flex;gap:14px;align-items:center"><span class="av0" id="hAv" hidden></span><div><h1 id="hT">Bom dia!</h1><p id="hS">Veja como está o seu dia.</p></div></div>
+    <div class="acts"><button id="bOpen">Abrir arquivo</button><button id="bSave">Salvar em arquivo</button><button class="pri" id="bNovo">+ Novo lançamento</button></div>
+  </div>
+
+<section class="view" id="v-visao">
+  <p class="sample" id="sampleNote" hidden>Dados de exemplo para você explorar. Apague em Configurações › Limpar tudo.</p>
+  <div class="g">
+    <div class="c hero s4"><small id="hMes">Saldo do mês</small><div class="big num" id="kSaldo"></div><div id="kEco" style="font-size:14px;opacity:.9;margin:-8px 0 18px;position:relative;z-index:1"></div>
+      <div class="duo"><div><span>Receitas</span><b class="num" id="kRec"></b></div><div><span>Despesas</span><b class="num" id="kDes"></b></div></div></div>
+    <div class="c s5"><div class="ch"><h3>Evolução</h3><div class="lg"><span><i style="background:var(--v)"></i>Receitas</span><span><i style="background:#ff9f43"></i>Despesas</span></div></div><div class="fig"><svg id="area"></svg></div></div>
+    <div class="c s3"><div class="ch"><h3>Orçamento</h3><input type="month" id="mes" style="width:auto;min-height:36px;padding:0 8px;font-size:13px" aria-label="Mês"></div>
+      <div class="gauge"><svg viewBox="0 0 200 112"><path d="M16 100 A84 84 0 0 1 184 100" fill="none" stroke="var(--v2)" stroke-width="16" stroke-linecap="round"/><path id="gArc" d="M16 100 A84 84 0 0 1 184 100" fill="none" stroke="var(--v)" stroke-width="16" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/></svg><div><b class="num" id="gPct">0%</b><span>da renda gasta</span></div></div>
+      <p class="hint" id="gHint"></p></div>
+    <div class="c s5"><div class="ch"><h3>Rotina de hoje</h3><button class="link" data-go="rotina">Abrir</button></div><div class="rowring" id="oRing"></div><div id="oHab"></div></div>
+    <div class="c s7"><div class="ch"><h3>Tarefas para hoje</h3><button class="link" data-go="tarefas">Ver todas</button></div><div id="oTar"></div></div>
+    <div class="c s7"><div class="ch"><h3>Últimas transações</h3><button class="link" data-go="lancamentos">Ver todas</button></div><div id="recent"></div></div>
+    <div class="c s5"><div class="ch"><h3>Gastos por categoria</h3><small id="catMes"></small></div><div id="cats"></div>
+      <div class="ch" style="margin:18px 0 10px"><h3>Metas</h3><button class="link" data-go="metas">Abrir</button></div><div id="mPrev"></div></div>
+  </div>
+</section>
+
+<section class="view" id="v-lancamentos">
+  <div class="c">
+  <form class="form" id="fL">
+    <label>Tipo<div class="seg"><label><input type="radio" name="tipo" value="despesa" checked><span>Despesa</span></label><label><input type="radio" name="tipo" value="receita"><span>Receita</span></label></div></label>
+    <label class="w">Descrição<input id="lDesc" required placeholder="Ex.: iFood, Uber, Mercado"></label>
+    <label>Categoria<select id="lCat"></select></label>
+    <label>Data<input type="date" id="lData" required></label>
+    <label>Valor<input id="lVal" inputmode="decimal" required placeholder="0,00"></label>
+    <span class="btns" style="flex-wrap:nowrap"><button class="pri" id="lBtn">Adicionar</button><button type="button" id="lCancel" hidden>Cancelar</button></span>
+  </form>
+  <div class="tools"><input id="q" placeholder="Buscar descrição…" aria-label="Buscar"><select id="fMes" aria-label="Mês"></select><select id="fCat" aria-label="Categoria"></select></div>
+  <table class="stack"><thead><tr><th>Descrição</th><th>Categoria</th><th>Data</th><th class="r">Valor</th><th></th></tr></thead><tbody id="tL"></tbody></table>
+  <div class="empty" id="eL" hidden>Nenhum lançamento encontrado.</div>
+  </div>
+</section>
+
+<section class="view" id="v-metas">
+  <div class="c"><form class="form f4" id="fM">
+    <label class="w">Meta<input id="mNome" required placeholder="Ex.: Reserva de emergência"></label>
+    <label>Valor alvo<input id="mAlvo" inputmode="decimal" required placeholder="0,00"></label>
+    <label>Já guardado<input id="mAtual" inputmode="decimal" placeholder="0,00"></label>
+    <button class="pri">Criar meta</button>
+  </form></div>
+  <div class="goals" id="mList"></div><div class="empty" id="eM" hidden>Nenhuma meta ainda.</div>
+</section>
+
+<section class="view" id="v-rotina">
+  <div class="g">
+    <div class="c s4 todayc"><div id="rRing"></div><b id="rCount" style="font-size:18px"></b><span class="msg" id="rMsg"></span></div>
+    <div class="c s8"><div class="ch"><h3>Hoje</h3><small id="rData"></small></div><div class="periods" id="rPer"></div></div>
+    <div class="c s12">
+      <div class="ch"><h3>Seus hábitos</h3><small>Clique nos dias para marcar ou desmarcar</small></div>
+      <form class="form fH" id="fH" style="margin-bottom:8px">
+        <label class="w">Novo hábito<input id="hNome" required placeholder="Ex.: Ler 20 páginas"></label>
+        <label>Período<select id="hPer"><option value="manha">Manhã</option><option value="tarde">Tarde</option><option value="noite">Noite</option></select></label>
+        <label class="dl">Dias<div class="dias" id="hDias"></div></label>
+        <button class="pri">Adicionar</button>
+      </form>
+      <div class="hlist" id="hList"></div><div class="empty" id="eH" hidden>Nenhum hábito ainda. Comece com um pequeno.</div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-tarefas">
+  <div class="tgrid">
+    <div class="c"><div class="ch"><h3>Listas</h3></div><div class="lists" id="tLists"></div>
+      <form id="fLista" style="display:flex;gap:6px;margin-top:10px"><input id="nLista" placeholder="Nova lista" required style="min-height:40px"><button style="min-height:40px;padding:0 12px" aria-label="Criar lista">+</button></form></div>
+    <div class="c">
+      <form class="quick" id="fQ"><input id="qTit" required placeholder="Adicionar tarefa… ex.: Pagar luz sexta !alta #casa" aria-label="Nova tarefa"><button class="pri">Adicionar</button><button type="button" id="qMais">Mais opções</button></form>
+      <p class="qhelp">Atalhos: <code>hoje</code> <code>amanhã</code> <code>sexta</code> <code>25/12</code> para o prazo, <code>!alta</code> <code>!baixa</code> para prioridade, <code>#lista</code> para a lista.</p>
+      <input id="tBusca" placeholder="Buscar tarefas…" aria-label="Buscar tarefas">
+      <div id="tGrupos"></div><div class="empty" id="eT" hidden>Nada pendente aqui. Aproveite o dia.</div>
+      <details id="tFeitas" style="margin-top:14px"><summary id="tFeitasS">Concluídas</summary><div id="tFeitasL"></div></details>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-assistente">
+  <div class="g" style="align-items:start">
+    <div class="c s5">
+      <div class="ch"><h3>Conectar uma IA</h3><span class="pill" id="iaSt">Desligada</span></div>
+      <p style="margin:0;color:var(--mut);font-size:14px">Opcional. Tudo continua funcionando sem IA. A chave fica só neste computador e nunca entra no arquivo exportado.</p>
+      <div class="prov" id="iaProv"></div>
+      <div id="iaCampos">
+        <label class="f">Modelo<input id="iaModel"></label>
+        <label class="f" id="iaKeyL">Chave de API<input id="iaKey" type="password" autocomplete="off" placeholder="Cole sua chave aqui"></label>
+        <label class="f" id="iaUrlL">Endereço do Ollama<input id="iaUrl" placeholder="http://localhost:11434"></label>
+        <div class="btns" style="margin-top:12px"><button class="pri" id="iaSalvar">Salvar conexão</button><button id="iaTestar">Testar</button><button id="iaDesl">Desconectar</button></div>
+      </div>
+      <p class="note">O que vai para a IA: só o texto do seu pedido e, quando necessário, totais do mês e nomes de categorias e listas. Nunca o arquivo inteiro.</p>
+    </div>
+    <div class="c s7">
+      <div class="ch"><h3>Peça em linguagem natural</h3></div>
+      <textarea id="iaCmd" rows="3" placeholder="Ex.: gastei 45 no ifood ontem e cria tarefa de pagar a luz na sexta"></textarea>
+      <div class="ex" id="iaEx"></div>
+      <div class="btns"><button class="pri" id="iaEnviar">Enviar</button><button id="iaResumo">Resumo da minha semana</button></div>
+      <div id="iaOut" hidden></div>
+    </div>
+    <div class="c s7">
+      <div class="ch"><h3>Automações</h3></div>
+      <label class="tog"><span>Categorizar lançamentos com IA<small>Quando nenhuma regra servir e a categoria estiver em “Automática”.</small></span><input type="checkbox" id="auCat"></label>
+      <label class="tog"><span>Sugerir subtarefas<small>Ao abrir uma tarefa sem subtarefas, mostra o botão “Quebrar em passos”.</small></span><input type="checkbox" id="auSub"></label>
+      <label class="tog" style="border:0"><span>Aviso de rotina<small>Mostra na visão geral os hábitos que ainda faltam hoje.</small></span><input type="checkbox" id="auRot"></label>
+    </div>
+    <div class="c s5">
+      <div class="ch"><h3>Regras sem IA</h3><small>Funcionam offline</small></div>
+      <p style="margin:0 0 8px;color:var(--mut);font-size:14px">Se a descrição contém a palavra, o lançamento vai para a categoria. Vale para novos lançamentos e importações.</p>
+      <div id="rList"></div>
+      <form id="fR" class="rule" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;margin-top:6px"><input id="rP" required placeholder="Palavra" aria-label="Palavra"><select id="rC" aria-label="Categoria"></select><button>Incluir</button></form>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-config"><div class="cfg">
+  <div class="c" style="grid-column:1/-1"><div class="ch"><h3>Aparência</h3><small>As mudanças aparecem na hora</small></div>
+    <div class="apar">
+      <div class="fotoBox"><div class="foto" id="fotoP"></div><div class="btns" style="justify-content:center"><label class="file">Escolher foto<input type="file" id="fotoIn" accept="image/*" hidden></label><button id="fotoDel">Remover</button></div></div>
+      <div>
+        <div class="two"><label class="f">Nome do app<input id="cApp" maxlength="28" placeholder="Meu Controle"></label><label class="f">Seu nome<input id="cNome" placeholder="Como quer ser chamado"></label></div>
+        <div class="f" style="margin-top:14px">Cor principal<div class="sw" id="sw"></div></div>
+        <div class="f" style="margin-top:14px">Tema<div class="seg" id="temaSeg" style="max-width:360px"><label><input type="radio" name="tema" value=""><span>Sistema</span></label><label><input type="radio" name="tema" value="light"><span>Claro</span></label><label><input type="radio" name="tema" value="dark"><span>Escuro</span></label></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="c"><h3>Finanças</h3>
+    <label class="f">Moeda<select id="cMoeda"><option>BRL</option><option>USD</option><option>EUR</option></select></label>
+    <h3 style="margin-top:22px">Categorias</h3><div class="chips" id="chips"></div>
+    <form id="fC" style="display:flex;gap:8px"><input id="cNova" placeholder="Nova categoria" required><button>Incluir</button></form>
+  </div>
+  <div class="c"><h3>Conectar bancos</h3>
+    <div class="bank"><span class="av" style="background:var(--v2);color:var(--vt)">OFX</span><div><b>Importar extrato do banco</b><small>Todo banco exporta OFX ou CSV no app ou internet banking.</small></div><label class="file" style="margin-left:auto">Importar<input type="file" id="impOfx" accept=".ofx,.csv" hidden></label></div>
+    <div class="bank"><span class="av" style="background:var(--bg);color:var(--mut);border:1px solid var(--line)">OF</span><div><b>Open Finance automático</b><small>Via Meu Pluggy (gratuito para uso pessoal). Em validação.</small></div><button style="margin-left:auto" disabled>Em breve</button></div>
+    <h3 style="margin-top:22px">Seus dados</h3>
+    <p style="margin:8px 0 14px;color:var(--mut)">Tudo fica num único arquivo <b style="color:var(--ink)">.json</b> no seu computador. Nada de servidor nem banco de dados.</p>
+    <div class="btns"><button id="eJson">Exportar JSON</button><button id="eCsv">Exportar CSV</button><label class="file">Importar JSON<input type="file" id="imp" accept=".json,.csv" hidden></label><button id="clr" style="color:var(--out)">Limpar tudo</button></div>
+    <div id="bkBox" hidden style="margin-top:14px"><label class="f">Backups automáticos (um por dia, últimos 7)<span style="display:flex;gap:8px"><select id="bkSel" aria-label="Backup"></select><button id="bkBtn">Restaurar</button></span></label></div>
+    <details style="margin-top:14px"><summary>Ver estrutura do arquivo</summary><pre id="prev"></pre></details>
+  </div>
+</div></section>
+</main>
+</div>
+
+<div class="toast" id="toast" hidden><span id="tMsg"></span><button id="tUndo" hidden>Desfazer</button></div>
+<div class="dlg" id="dlg" hidden><div><p id="dMsg" style="margin-top:0"></p><div class="btns" style="justify-content:flex-end"><button id="dNo">Cancelar</button><button class="pri" id="dYes">Confirmar</button></div></div></div>
+<div class="dlg" id="tdlg" hidden><div role="dialog" aria-labelledby="tdH">
+  <h3 id="tdH">Tarefa</h3>
+  <label class="f">Título<input id="tdTit"></label>
+  <label class="f">Notas<textarea id="tdNotas" rows="2"></textarea></label>
+  <div class="two"><label class="f">Lista<select id="tdLista"></select></label><label class="f">Prazo<input type="date" id="tdPrazo"></label></div>
+  <div class="two"><label class="f">Prioridade<select id="tdPri"><option value="alta">Alta</option><option value="normal">Normal</option><option value="baixa">Baixa</option></select></label>
+    <label class="f">Repetir<select id="tdRec"><option value="">Não repete</option><option value="diaria">Todo dia</option><option value="semanal">Toda semana</option><option value="mensal">Todo mês</option></select></label></div>
+  <div class="f" style="margin-top:14px"><span style="display:flex;justify-content:space-between;align-items:center">Subtarefas<button type="button" class="link" id="tdIA" hidden>Quebrar em passos com IA</button></span><div id="tdSubs"></div>
+    <form id="tdSubF" style="display:flex;gap:6px;margin-top:6px"><input id="tdSubN" placeholder="Adicionar passo" style="min-height:38px"><button style="min-height:38px">+</button></form></div>
+  <div class="btns" style="justify-content:space-between;margin-top:18px"><button id="tdDel" style="color:var(--out)">Excluir</button><span class="btns"><button id="tdNo">Cancelar</button><button class="pri" id="tdOk">Salvar</button></span></div>
+</div></div>
+
+<script src="js/armazenamento.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
