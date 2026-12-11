@@ -182,7 +182,7 @@ Testes automáticos em `testes/` (pytest + Playwright + Chromium, data fixa e da
 ## 9. Conteúdo deste pacote
 
 ```
-meu-controle-mvp/
+meu-controle/
 ├── MVP.md                       este documento
 ├── LEIA-ME.md                   como abrir e testar
 ├── prototipo/meu-controle.html  protótipo completo (um arquivo só)
