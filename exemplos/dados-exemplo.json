@@ -1,0 +1,645 @@
+{
+  "versao": 2,
+  "config": {
+    "nome": "",
+    "moeda": "BRL",
+    "categorias": [
+      "Salário",
+      "Extra",
+      "Moradia",
+      "Alimentação",
+      "Transporte",
+      "Educação",
+      "Lazer",
+      "Saúde",
+      "Outros"
+    ],
+    "listas": [
+      "Pessoal",
+      "Trabalho",
+      "Estudos",
+      "Casa"
+    ],
+    "regras": [
+      {
+        "p": "ifood",
+        "c": "Alimentação"
+      },
+      {
+        "p": "uber",
+        "c": "Transporte"
+      },
+      {
+        "p": "netflix",
+        "c": "Lazer"
+      },
+      {
+        "p": "farmácia",
+        "c": "Saúde"
+      }
+    ],
+    "auto": {
+      "cat": false,
+      "sub": true,
+      "rot": true
+    },
+    "tema": {
+      "app": "Meu Controle",
+      "cor": "#6d4aff",
+      "modo": "",
+      "foto": ""
+    }
+  },
+  "lancamentos": [
+    {
+      "id": "mxj1ekuj4d7i1",
+      "data": "2026-07-05",
+      "descricao": "Salário",
+      "categoria": "Salário",
+      "tipo": "receita",
+      "valor": 4800
+    },
+    {
+      "id": "mxj1ekukygptf",
+      "data": "2026-07-08",
+      "descricao": "Aluguel",
+      "categoria": "Moradia",
+      "tipo": "despesa",
+      "valor": 1450
+    },
+    {
+      "id": "mxj1ekukn7cqw",
+      "data": "2026-07-10",
+      "descricao": "Mercado",
+      "categoria": "Alimentação",
+      "tipo": "despesa",
+      "valor": 700
+    },
+    {
+      "id": "mxj1ekukmgpgx",
+      "data": "2026-07-14",
+      "descricao": "Combustível",
+      "categoria": "Transporte",
+      "tipo": "despesa",
+      "valor": 300
+    },
+    {
+      "id": "mxj1ekuk1g8sd",
+      "data": "2026-07-18",
+      "descricao": "Curso online",
+      "categoria": "Educação",
+      "tipo": "despesa",
+      "valor": 89.9
+    },
+    {
+      "id": "mxj1ekukaemhp",
+      "data": "2026-07-22",
+      "descricao": "Cinema e lanche",
+      "categoria": "Lazer",
+      "tipo": "despesa",
+      "valor": 245
+    },
+    {
+      "id": "mxj1ekuk9em3e",
+      "data": "2026-07-25",
+      "descricao": "Freela site",
+      "categoria": "Extra",
+      "tipo": "receita",
+      "valor": 1100
+    },
+    {
+      "id": "mxj1ekukhug9p",
+      "data": "2026-08-05",
+      "descricao": "Salário",
+      "categoria": "Salário",
+      "tipo": "receita",
+      "valor": 4800
+    },
+    {
+      "id": "mxj1ekuk4pmag",
+      "data": "2026-08-08",
+      "descricao": "Aluguel",
+      "categoria": "Moradia",
+      "tipo": "despesa",
+      "valor": 1450
+    },
+    {
+      "id": "mxj1ekuklqiky",
+      "data": "2026-08-10",
+      "descricao": "Mercado",
+      "categoria": "Alimentação",
+      "tipo": "despesa",
+      "valor": 630
+    },
+    {
+      "id": "mxj1ekuk2jvmi",
+      "data": "2026-08-14",
+      "descricao": "Combustível",
+      "categoria": "Transporte",
+      "tipo": "despesa",
+      "valor": 240
+    },
+    {
+      "id": "mxj1ekuk1def4",
+      "data": "2026-08-18",
+      "descricao": "Curso online",
+      "categoria": "Educação",
+      "tipo": "despesa",
+      "valor": 89.9
+    },
+    {
+      "id": "mxj1ekuk0c8mt",
+      "data": "2026-08-22",
+      "descricao": "Cinema e lanche",
+      "categoria": "Lazer",
+      "tipo": "despesa",
+      "valor": 220
+    },
+    {
+      "id": "mxj1ekukafwrn",
+      "data": "2026-09-05",
+      "descricao": "Salário",
+      "categoria": "Salário",
+      "tipo": "receita",
+      "valor": 4800
+    },
+    {
+      "id": "mxj1ekuko1h2t",
+      "data": "2026-09-08",
+      "descricao": "Aluguel",
+      "categoria": "Moradia",
+      "tipo": "despesa",
+      "valor": 1450
+    },
+    {
+      "id": "mxj1ekuk8yxdc",
+      "data": "2026-09-10",
+      "descricao": "Mercado",
+      "categoria": "Alimentação",
+      "tipo": "despesa",
+      "valor": 560
+    },
+    {
+      "id": "mxj1ekukz3efv",
+      "data": "2026-09-14",
+      "descricao": "Combustível",
+      "categoria": "Transporte",
+      "tipo": "despesa",
+      "valor": 300
+    },
+    {
+      "id": "mxj1ekuk7482r",
+      "data": "2026-09-18",
+      "descricao": "Curso online",
+      "categoria": "Educação",
+      "tipo": "despesa",
+      "valor": 89.9
+    },
+    {
+      "id": "mxj1ekukv56fp",
+      "data": "2026-09-22",
+      "descricao": "Cinema e lanche",
+      "categoria": "Lazer",
+      "tipo": "despesa",
+      "valor": 195
+    },
+    {
+      "id": "mxj1ekukwb3jf",
+      "data": "2026-09-25",
+      "descricao": "Freela site",
+      "categoria": "Extra",
+      "tipo": "receita",
+      "valor": 900
+    },
+    {
+      "id": "mxj1ekukifexl",
+      "data": "2026-10-05",
+      "descricao": "Salário",
+      "categoria": "Salário",
+      "tipo": "receita",
+      "valor": 4800
+    },
+    {
+      "id": "mxj1ekuk3r1i6",
+      "data": "2026-10-08",
+      "descricao": "Aluguel",
+      "categoria": "Moradia",
+      "tipo": "despesa",
+      "valor": 1450
+    },
+    {
+      "id": "mxj1ekuk7y6ln",
+      "data": "2026-10-10",
+      "descricao": "Mercado",
+      "categoria": "Alimentação",
+      "tipo": "despesa",
+      "valor": 700
+    },
+    {
+      "id": "mxj1ekuk0jce5",
+      "data": "2026-10-14",
+      "descricao": "Combustível",
+      "categoria": "Transporte",
+      "tipo": "despesa",
+      "valor": 240
+    },
+    {
+      "id": "mxj1ekuk73w8m",
+      "data": "2026-10-18",
+      "descricao": "Curso online",
+      "categoria": "Educação",
+      "tipo": "despesa",
+      "valor": 89.9
+    },
+    {
+      "id": "mxj1ekuksltzt",
+      "data": "2026-10-22",
+      "descricao": "Cinema e lanche",
+      "categoria": "Lazer",
+      "tipo": "despesa",
+      "valor": 170
+    },
+    {
+      "id": "mxj1ekukejgt5",
+      "data": "2026-11-05",
+      "descricao": "Salário",
+      "categoria": "Salário",
+      "tipo": "receita",
+      "valor": 4800
+    },
+    {
+      "id": "mxj1ekuk9iwja",
+      "data": "2026-11-08",
+      "descricao": "Aluguel",
+      "categoria": "Moradia",
+      "tipo": "despesa",
+      "valor": 1450
+    },
+    {
+      "id": "mxj1ekukzdv2p",
+      "data": "2026-11-10",
+      "descricao": "Mercado",
+      "categoria": "Alimentação",
+      "tipo": "despesa",
+      "valor": 630
+    },
+    {
+      "id": "mxj1ekuk0hro4",
+      "data": "2026-11-14",
+      "descricao": "Combustível",
+      "categoria": "Transporte",
+      "tipo": "despesa",
+      "valor": 300
+    },
+    {
+      "id": "mxj1ekukonyff",
+      "data": "2026-11-18",
+      "descricao": "Curso online",
+      "categoria": "Educação",
+      "tipo": "despesa",
+      "valor": 89.9
+    },
+    {
+      "id": "mxj1ekukfpowl",
+      "data": "2026-11-22",
+      "descricao": "Cinema e lanche",
+      "categoria": "Lazer",
+      "tipo": "despesa",
+      "valor": 145
+    },
+    {
+      "id": "mxj1ekuke1cfi",
+      "data": "2026-11-25",
+      "descricao": "Freela site",
+      "categoria": "Extra",
+      "tipo": "receita",
+      "valor": 700
+    },
+    {
+      "id": "mxj1ekukf4da0",
+      "data": "2026-12-05",
+      "descricao": "Salário",
+      "categoria": "Salário",
+      "tipo": "receita",
+      "valor": 4800
+    },
+    {
+      "id": "mxj1ekuknlw9u",
+      "data": "2026-12-08",
+      "descricao": "Aluguel",
+      "categoria": "Moradia",
+      "tipo": "despesa",
+      "valor": 1450
+    },
+    {
+      "id": "mxj1ekuksndkw",
+      "data": "2026-12-10",
+      "descricao": "Mercado",
+      "categoria": "Alimentação",
+      "tipo": "despesa",
+      "valor": 560
+    }
+  ],
+  "rotina": [
+    {
+      "id": "mxj1ekukm5g88",
+      "nome": "Beber 2 litros de água",
+      "periodo": "manha",
+      "dias": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "feitos": [
+        "2026-12-10",
+        "2026-12-09",
+        "2026-12-08",
+        "2026-12-07",
+        "2026-12-05",
+        "2026-12-04",
+        "2026-12-03",
+        "2026-12-02",
+        "2026-11-30",
+        "2026-11-29",
+        "2026-11-28",
+        "2026-11-27",
+        "2026-11-25",
+        "2026-11-24",
+        "2026-11-23",
+        "2026-11-22",
+        "2026-12-11"
+      ]
+    },
+    {
+      "id": "mxj1ekukfdkqk",
+      "nome": "Exercício 30 min",
+      "periodo": "manha",
+      "dias": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "feitos": [
+        "2026-12-09",
+        "2026-12-08",
+        "2026-12-07",
+        "2026-12-04",
+        "2026-12-03",
+        "2026-12-02",
+        "2026-12-01",
+        "2026-11-27",
+        "2026-11-26",
+        "2026-11-24",
+        "2026-11-23",
+        "2026-12-11"
+      ]
+    },
+    {
+      "id": "mxj1ekulptsho",
+      "nome": "Meditar 10 min",
+      "periodo": "manha",
+      "dias": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "feitos": [
+        "2026-12-10",
+        "2026-12-08",
+        "2026-12-07",
+        "2026-12-06",
+        "2026-12-05",
+        "2026-12-03",
+        "2026-12-02",
+        "2026-12-01",
+        "2026-11-30",
+        "2026-11-28",
+        "2026-11-27",
+        "2026-11-26",
+        "2026-11-25",
+        "2026-11-23",
+        "2026-11-22",
+        "2026-11-21"
+      ]
+    },
+    {
+      "id": "mxj1ekulnh5h1",
+      "nome": "Estudar 1 hora",
+      "periodo": "tarde",
+      "dias": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "feitos": [
+        "2026-12-10",
+        "2026-12-09",
+        "2026-12-07",
+        "2026-12-04",
+        "2026-12-02",
+        "2026-12-01",
+        "2026-11-30",
+        "2026-11-27",
+        "2026-11-26",
+        "2026-11-25",
+        "2026-11-24"
+      ]
+    },
+    {
+      "id": "mxj1ekulbvq6y",
+      "nome": "Ler 20 páginas",
+      "periodo": "noite",
+      "dias": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "feitos": [
+        "2026-12-10",
+        "2026-12-09",
+        "2026-12-08",
+        "2026-12-06",
+        "2026-12-05",
+        "2026-12-04",
+        "2026-12-03",
+        "2026-12-01",
+        "2026-11-30",
+        "2026-11-29",
+        "2026-11-28",
+        "2026-11-26",
+        "2026-11-25",
+        "2026-11-24",
+        "2026-11-23",
+        "2026-11-21"
+      ]
+    },
+    {
+      "id": "mxj1ekulwrrzo",
+      "nome": "Revisar gastos do dia",
+      "periodo": "noite",
+      "dias": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "feitos": [
+        "2026-12-10",
+        "2026-12-09",
+        "2026-12-08",
+        "2026-12-07",
+        "2026-12-05",
+        "2026-12-04",
+        "2026-12-03",
+        "2026-12-02",
+        "2026-11-30",
+        "2026-11-29",
+        "2026-11-28",
+        "2026-11-27",
+        "2026-11-25",
+        "2026-11-24",
+        "2026-11-23",
+        "2026-11-22"
+      ]
+    }
+  ],
+  "tarefas": [
+    {
+      "id": "mxj1ekul57fo5",
+      "titulo": "Pagar fatura do cartão",
+      "notas": "",
+      "lista": "Pessoal",
+      "prazo": "2026-12-11",
+      "prioridade": "alta",
+      "recorrencia": "mensal",
+      "sub": [],
+      "feito": false,
+      "feitoEm": ""
+    },
+    {
+      "id": "mxj1ekulfrqc4",
+      "titulo": "Enviar relatório semanal",
+      "notas": "",
+      "lista": "Trabalho",
+      "prazo": "2026-12-10",
+      "prioridade": "alta",
+      "recorrencia": "semanal",
+      "sub": [],
+      "feito": false,
+      "feitoEm": ""
+    },
+    {
+      "id": "mxj1ekulg648p",
+      "titulo": "Revisar assinaturas",
+      "notas": "",
+      "lista": "Pessoal",
+      "prazo": "2026-12-13",
+      "prioridade": "normal",
+      "recorrencia": "",
+      "sub": [
+        {
+          "t": "Listar serviços",
+          "f": true
+        },
+        {
+          "t": "Cancelar o que não uso",
+          "f": false
+        },
+        {
+          "t": "Anotar economia",
+          "f": false
+        }
+      ],
+      "feito": false,
+      "feitoEm": ""
+    },
+    {
+      "id": "mxj1ekuljvek0",
+      "titulo": "Lista do capítulo 4",
+      "notas": "",
+      "lista": "Estudos",
+      "prazo": "2026-12-12",
+      "prioridade": "normal",
+      "recorrencia": "",
+      "sub": [],
+      "feito": false,
+      "feitoEm": ""
+    },
+    {
+      "id": "mxj1ekuloh2h5",
+      "titulo": "Trocar lâmpada da sala",
+      "notas": "",
+      "lista": "Casa",
+      "prazo": "",
+      "prioridade": "baixa",
+      "recorrencia": "",
+      "sub": [],
+      "feito": false,
+      "feitoEm": ""
+    },
+    {
+      "id": "mxj1ekull0mq2",
+      "titulo": "Agendar revisão do carro",
+      "notas": "Pedir orçamento em 2 oficinas",
+      "lista": "Pessoal",
+      "prazo": "2026-12-20",
+      "prioridade": "normal",
+      "recorrencia": "",
+      "sub": [],
+      "feito": false,
+      "feitoEm": ""
+    },
+    {
+      "id": "mxj1ekul8f2q0",
+      "titulo": "Separar notas para o IR",
+      "notas": "",
+      "lista": "Pessoal",
+      "prazo": "",
+      "prioridade": "baixa",
+      "recorrencia": "",
+      "sub": [],
+      "feito": true,
+      "feitoEm": "2026-12-09"
+    }
+  ],
+  "metas": [
+    {
+      "id": "mxj1ekul640n2",
+      "nome": "Reserva de emergência",
+      "alvo": 15000,
+      "atual": 6200
+    },
+    {
+      "id": "mxj1ekulxrzqs",
+      "nome": "Notebook novo",
+      "alvo": 5500,
+      "atual": 1800
+    },
+    {
+      "id": "mxj1ekulzq8fp",
+      "nome": "Viagem de férias",
+      "alvo": 4000,
+      "atual": 3100
+    }
+  ],
+  "atualizadoEm": "2026-12-11T13:44:04.910Z"
+}
