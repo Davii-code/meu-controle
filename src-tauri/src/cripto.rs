@@ -43,7 +43,7 @@ fn derivar(senha: &str, sal: [u8; 16], m: u32, t: u32, p: u32) -> Result<Chave, 
     let params = Params::new(m, t, p, Some(32)).map_err(|e| e.to_string())?;
     let mut chave = Zeroizing::new([0u8; 32]);
     Argon2::new(Algorithm::Argon2id, Version::V0x13, params)
-        .hash_password_into(senha.as_bytes(), &sal, chave.as_mut())
+        .hash_password_into(senha.as_bytes(), &sal, &mut chave[..])
         .map_err(|e| e.to_string())?;
     Ok(Chave { chave, sal, m, t, p })
 }
@@ -73,7 +73,7 @@ fn numero(v: &Value, ponteiro: &str) -> Result<u32, String> {
 /// Cifra `texto` com a chave. Cada gravação usa um nonce novo.
 pub fn cifrar(chave: &Chave, texto: &str) -> Result<String, String> {
     let nonce: [u8; 12] = aleatorio()?;
-    let cifra = Aes256Gcm::new_from_slice(chave.chave.as_ref()).map_err(|e| e.to_string())?;
+    let cifra = Aes256Gcm::new_from_slice(&chave.chave[..]).map_err(|e| e.to_string())?;
     let dados = cifra
         .encrypt(Nonce::from_slice(&nonce), Payload { msg: texto.as_bytes(), aad: AAD })
         .map_err(|_| "falha ao proteger os dados".to_string())?;
@@ -104,7 +104,7 @@ pub fn decifrar(chave: &Chave, envelope: &str) -> Result<String, String> {
         return Err("arquivo protegido danificado".into());
     }
     let dados = campo(&v, "/dados")?;
-    let cifra = Aes256Gcm::new_from_slice(chave.chave.as_ref()).map_err(|e| e.to_string())?;
+    let cifra = Aes256Gcm::new_from_slice(&chave.chave[..]).map_err(|e| e.to_string())?;
     let texto = cifra
         .decrypt(Nonce::from_slice(&nonce), Payload { msg: &dados, aad: AAD })
         .map_err(|_| "SENHA_ERRADA".to_string())?;

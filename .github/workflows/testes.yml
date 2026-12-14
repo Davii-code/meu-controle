@@ -44,4 +44,15 @@ jobs:
           workspaces: src-tauri
       - name: Testes do núcleo
         working-directory: src-tauri
-        run: cargo test --lib
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo test --lib 2>&1 | tee ../cargo.log
+      # Publica o trecho do erro como anotação (visível na página da execução e pela API, sem login).
+      - name: Resumo da falha
+        if: failure()
+        shell: bash
+        run: |
+          grep -E -A8 '^error|panicked|FAILED|^---- ' cargo.log | head -120 > resumo.txt || true
+          msg=$(sed -e 's/%/%25/g' -e 's/\r//g' resumo.txt | awk 'BEGIN{ORS="%0A"}{print}')
+          echo "::error title=cargo test::${msg}"

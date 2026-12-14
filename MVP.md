@@ -2,7 +2,7 @@
 
 App pessoal de **finanças, rotina e tarefas** para **Linux e Windows**, que guarda tudo num arquivo no computador da pessoa. Sem banco de dados e sem servidor.
 
-Versão do documento: 1.0 · 11/12/2026
+Versão do documento: 1.1 · 14/12/2026
 
 ---
 
@@ -13,8 +13,8 @@ Versão do documento: 1.0 · 11/12/2026
 | **Problema** | Apps de finanças e produtividade pedem conta online, guardam dados na nuvem de terceiros e ficam espalhados em vários apps. |
 | **Proposta** | Um app só, instalável, que funciona offline e salva tudo num `.json` que a pessoa controla, com exportação em CSV e JSON. |
 | **Público** | Usuário comum de Linux ou Windows, sem conhecimento técnico. |
-| **Diferenciais** | Dados 100% locais · personalizável (nome, foto, cor) · IA opcional (inclusive local, via Ollama) · importa extrato OFX do banco. |
-| **Situação** | Protótipo funcional validado (64 testes da interface passando). Fase 1 (app Tauri 2) escrita; falta compilar e testar os instaladores. |
+| **Diferenciais** | Dados 100% locais · senha opcional no arquivo · personalizável (nome, foto, cor) · IA opcional (inclusive local, via Ollama) · importa extrato OFX e CSV do banco. |
+| **Situação** | Fases 0 a 4 implementadas (Open Finance retirado do escopo). Instaladores Windows e Linux gerados pelo GitHub Actions. 95 testes da interface e os testes do núcleo Rust passando no CI. Falta o beta com pessoas reais (`BETA.md`). |
 
 ---
 
@@ -24,21 +24,22 @@ Versão do documento: 1.0 · 11/12/2026
 | Módulo | Funcionalidades |
 |---|---|
 | **Visão geral** | Saldo do mês, receitas × despesas, evolução de 6 meses, medidor de orçamento, rotina e tarefas de hoje, últimas transações, gastos por categoria, metas. |
-| **Lançamentos** | Adicionar, editar e remover (com desfazer) · busca e filtros por mês e categoria · categoria automática por regras. |
+| **Lançamentos** | Adicionar, editar e remover (com desfazer) · busca e filtros por mês e categoria · categoria automática por regras · despesas e receitas fixas lançadas sozinhas todo mês · tabela carregada de 100 em 100. |
+| **Orçamento** | Limite mensal por categoria · barra de quanto já foi usado na visão geral · aviso ao lançar um gasto que passa do limite. |
 | **Metas** | Valor alvo, quanto já foi guardado, anel de progresso e quanto falta. |
 | **Rotina** | Hábitos por período (manhã, tarde, noite) e dias da semana · marcar o dia · sequência de dias seguidos · últimos 7 dias · percentual em 30 dias. |
 | **Tarefas** | Listas personalizáveis · grupos por prazo (atrasadas, hoje, 7 dias, depois, sem prazo) · adição rápida (`amanhã !alta #casa`) · subtarefas · notas · repetição diária, semanal ou mensal. |
 | **Assistente IA (opcional)** | Claude, ChatGPT, Gemini ou Ollama · pedidos em linguagem natural viram ações que a pessoa **aprova antes** · resumo da semana · categorização automática · quebrar tarefa em passos. |
 | **Regras sem IA** | Se a descrição contém uma palavra, o lançamento vai para a categoria definida (offline). |
 | **Personalização** | Nome do app, foto (recortada e reduzida para 160 px), cor principal (6 opções prontas ou qualquer outra), tema sistema, claro ou escuro. |
-| **Dados** | Arquivo `.json` com salvamento automático · exportar JSON e CSV · importar JSON, CSV e OFX · migração de versões antigas do arquivo. |
+| **Dados** | Arquivo `.json` com salvamento automático · gravação segura e backups diários · senha opcional (AES-256-GCM + Argon2id) · exportar JSON e CSV · importar JSON, CSV e OFX · migração de versões antigas do arquivo. |
+| **Beta** | Sem telemetria · registro local de erros · exportar diagnóstico · botão de feedback. |
 
-### Fora do MVP (depois)
-- Open Finance automático (ver seção 6).
+### Fora do MVP
+- Open Finance automático: retirado do escopo (ver seção 6). O caminho é importar OFX e CSV.
 - Sincronização entre dispositivos. Alternativa simples: salvar o `.json` numa pasta do Google Drive ou Dropbox.
 - App para celular.
-- Senha ou criptografia do arquivo.
-- Despesas fixas recorrentes e orçamento por categoria.
+- Assinatura digital dos instaladores e atualização automática.
 
 ---
 
@@ -52,8 +53,10 @@ Versão do documento: 1.0 · 11/12/2026
 │  Núcleo Rust (pequeno):                                                  │
 │   • ler/gravar o .json com gravação segura (temporário → renomear)       │
 │   • backups automáticos (últimos 7 dias)                                 │
+│   • senha opcional: cifra o arquivo (AES-256-GCM, chave por Argon2id)   │
 │   • guardar a chave da IA no cofre do sistema (keyring)                  │
-│   • chamadas HTTP para a IA (evita CORS e protege a chave)               │
+│   • chamadas HTTP para a IA (endereços fixos, timeout, limite de tamanho)│
+│   • registro local de erros (nada sai do computador)                     │
 └──────────────────────────────────────────────────────────────────────────┘
         │
         ▼
@@ -72,15 +75,19 @@ Versão do documento: 1.0 · 11/12/2026
     "listas": ["Pessoal", "Trabalho", "Estudos", "Casa"],
     "regras": [{ "p": "uber", "c": "Transporte" }],
     "auto": { "cat": false, "sub": true, "rot": true },
-    "tema": { "app": "Meu Controle", "cor": "#6d4aff", "modo": "", "foto": "data:image/jpeg;base64,..." }
+    "tema": { "app": "Meu Controle", "cor": "#6d4aff", "modo": "", "foto": "data:image/jpeg;base64,..." },
+    "orcamentos": { "Alimentação": 900 }
   },
   "lancamentos": [{ "id": "", "data": "2026-12-10", "descricao": "Mercado", "categoria": "Alimentação", "tipo": "despesa", "valor": 560 }],
+  "fixas":       [{ "id": "", "descricao": "Aluguel", "categoria": "Moradia", "tipo": "despesa", "valor": 1450, "dia": 8, "inicio": "2026-12", "gerado": "2026-12", "ativa": true }],
   "rotina":      [{ "id": "", "nome": "Ler 20 páginas", "periodo": "noite", "dias": [0,1,2,3,4,5,6], "feitos": ["2026-12-10"] }],
   "tarefas":     [{ "id": "", "titulo": "", "notas": "", "lista": "Pessoal", "prazo": "", "prioridade": "normal", "recorrencia": "", "sub": [{ "t": "", "f": false }], "feito": false, "feitoEm": "" }],
   "metas":       [{ "id": "", "nome": "Reserva", "alvo": 15000, "atual": 6200 }]
 }
 ```
 - A chave da IA **nunca** entra nesse arquivo.
+- Com senha ativada, o arquivo vira um envelope JSON `{"formato":"meu-controle-protegido","versao":1,"kdf":{...},"nonce":"...","dados":"..."}` com o conteúdo acima cifrado.
+- Lançamentos gerados por uma fixa levam `"fixa": "<id>"`; tarefas mensais guardam o dia original em `"diaMes"`.
 - CSV de lançamentos: `data;descricao;categoria;tipo;valor`, separador `;`, vírgula decimal e BOM. Abre direto no Excel em português.
 
 ---
@@ -142,16 +149,9 @@ Testes automáticos em `testes/` (pytest + Playwright + Chromium, data fixa e da
 
 ---
 
-## 6. Open Finance — viabilidade
+## 6. Open Finance — retirado do escopo
 
-| Pergunta | Resposta |
-|---|---|
-| O app pode se conectar direto ao Open Finance? | **Não.** Só instituições autorizadas pelo Banco Central participam. Terceiros recebem dados via agregadores parceiros, e as regras dessas parcerias foram endurecidas em 2026. |
-| Dá para usar no uso pessoal? | **Sim, via Meu Pluggy:** gratuito para pessoa física acessar os próprios dados, até 5 conexões, sem SLA. |
-| Dá para distribuir para outras pessoas? | Cada usuário precisaria criar a própria conta no Meu Pluggy. Planos comerciais de agregadores custam milhares de reais por mês. |
-| Combina com “tudo local”? | Em parte: exige internet e credenciais de terceiros. Deve ser um **recurso opcional**. |
-
-**Decisão para o MVP:** importar extrato **OFX e CSV** (pronto e testado). O Open Finance via Meu Pluggy entra como recurso opcional depois que o app estiver no Tauri, com credenciais guardadas no cofre do sistema.
+O app não pode se conectar direto ao Open Finance (só instituições autorizadas pelo Banco Central participam) e os agregadores exigem conta de terceiros por pessoa ou planos caros. **Decisão (14/12/2026):** fica fora do produto. O caminho para trazer os dados do banco é importar o extrato **OFX ou CSV**, que é tolerante aos formatos dos bancos e não duplica lançamentos.
 
 ---
 
@@ -160,10 +160,10 @@ Testes automáticos em `testes/` (pytest + Playwright + Chromium, data fixa e da
 | Fase | Entregas | Critério de pronto |
 |---|---|---|
 | **0. Protótipo** ✅ | Interface completa, testes automáticos, endurecimento T1–T10 | 52 testes passando |
-| **1. App instalável** | Projeto Tauri 2 · gravação segura · backups · pasta de dados configurável · instaladores Windows e Linux via GitHub Actions | Instala e abre no Windows 11 e Ubuntu LTS; aguenta queda de energia no meio da gravação sem corromper |
-| **2. IA de verdade** | Chamadas pelo núcleo Rust · chave no cofre · teste com Claude, OpenAI, Gemini e Ollama | Comando natural cria lançamento, tarefa e hábito em todos os provedores |
-| **3. Beta fechado** | 5–10 usuários reais · coletar feedback · ajustar | 2 semanas de uso sem perda de dados |
-| **4. Extras** | Senha no arquivo · despesas fixas · orçamento por categoria · Open Finance via Meu Pluggy (opcional) | — |
+| **1. App instalável** ✅ | Projeto Tauri 2 · gravação segura · backups · pasta de dados configurável · instaladores Windows e Linux via GitHub Actions | Instaladores gerados no CI; falta abrir nas máquinas-alvo (beta) |
+| **2. IA de verdade** ✅ | Chamadas pelo núcleo Rust · chave no cofre · resposta validada · testes de contrato por provedor | Testes com respostas gravadas passando; chamada com chave real fica para o beta |
+| **3. Beta fechado** 🟡 | Ferramentas prontas (diagnóstico, feedback, guia `BETA.md`) · falta rodar com 5–10 pessoas | 2 semanas de uso sem perda de dados |
+| **4. Extras** ✅ | Senha no arquivo · despesas fixas · orçamento por categoria · tabela paginada · acessibilidade | Testes automáticos passando |
 
 ---
 
@@ -175,7 +175,8 @@ Testes automáticos em `testes/` (pytest + Playwright + Chromium, data fixa e da
 | Pessoa perde o computador | Opção de salvar na pasta do Drive ou Dropbox · lembrete de exportar o backup |
 | Diferenças de renderização no Linux | Testar no WebKitGTK das distros-alvo · ter um CSS alternativo |
 | Custo e privacidade da IA | IA opcional · Ollama local · enviar só totais e o pedido, nunca o arquivo inteiro |
-| Mudança de regras do Open Finance | Manter o OFX como caminho principal; Open Finance só como extra |
+| Esquecer a senha do arquivo | Aviso claro antes de ativar; exportar JSON aberto de tempos em tempos |
+| Cofre de senhas ausente no Linux (sem GNOME Keyring/KWallet) | O app avisa; a IA fica sem chave, o resto funciona |
 
 ---
 
@@ -185,11 +186,13 @@ Testes automáticos em `testes/` (pytest + Playwright + Chromium, data fixa e da
 meu-controle/
 ├── MVP.md                       este documento
 ├── LEIA-ME.md                   como instalar, abrir e testar
+├── BETA.md                      guia do beta fechado
 ├── PLANO-IMPLEMENTACAO.md       validação e plano por fases
 ├── app/                         interface (index.html, css/, js/)
 ├── src-tauri/                   núcleo Rust do app instalado (Tauri 2)
 ├── .github/workflows/           testes e instaladores (GitHub Actions)
-├── testes/                      64 testes da interface (pytest) + testes do núcleo em src-tauri
+├── .github/ISSUE_TEMPLATE/      formulários de feedback e de problema do beta
+├── testes/                      95 testes da interface (pytest) + testes do núcleo em src-tauri
 └── exemplos/
     ├── dados-exemplo.json       arquivo de dados de exemplo para importar
     └── extrato-exemplo.ofx      extrato bancário de exemplo

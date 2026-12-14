@@ -155,15 +155,17 @@ async fn carregar(estado: State<'_, Estado>) -> Result<Carga, String> {
     let conteudo = dados::ler(&e.arquivo).map_err(|x| x.to_string())?;
     let caminho = texto(&e.arquivo);
     match conteudo {
-        Some(t) if cripto::eh_protegido(&t) => match &e.protecao {
-            Some(p) if cripto::mesma_chave(&p.chave, &t) => {
-                Ok(Carga { conteudo: Some(cripto::decifrar(&p.chave, &t)?), caminho, bloqueado: false, protegido: true })
+        Some(t) if cripto::eh_protegido(&t) => {
+            // já desbloqueado com a mesma chave (ex.: recarregar depois de um conflito): decifra direto
+            let aberto = e.protecao.as_ref().filter(|p| cripto::mesma_chave(&p.chave, &t)).map(|p| cripto::decifrar(&p.chave, &t));
+            match aberto {
+                Some(r) => Ok(Carga { conteudo: Some(r?), caminho, bloqueado: false, protegido: true }),
+                None => {
+                    e.protecao = None;
+                    Ok(Carga { conteudo: None, caminho, bloqueado: true, protegido: true })
+                }
             }
-            _ => {
-                e.protecao = None;
-                Ok(Carga { conteudo: None, caminho, bloqueado: true, protegido: true })
-            }
-        },
+        }
         outro => Ok(Carga { conteudo: outro, caminho, bloqueado: false, protegido: false }),
     }
 }

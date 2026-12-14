@@ -1,6 +1,6 @@
 [package]
 name = "meu-controle"
-version = "0.1.0"
+version = "0.9.0"
 description = "App pessoal de finanças, rotina e tarefas que guarda tudo num arquivo JSON local"
 edition = "2021"
 rust-version = "1.77"

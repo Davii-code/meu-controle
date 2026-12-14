@@ -1,0 +1,38 @@
+name: Feedback do beta
+description: Conte como está sendo usar o Meu Controle (o que ajudou, o que atrapalhou, o que faltou).
+labels: ["beta", "feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por testar! Não cole aqui valores, nomes de lojas ou outros dados pessoais.
+  - type: dropdown
+    id: sistema
+    attributes:
+      label: Sistema
+      options: ["Windows 11", "Windows 10", "Ubuntu 24.04", "Ubuntu 22.04", "Linux Mint", "Fedora", "Outro Linux"]
+    validations:
+      required: true
+  - type: input
+    id: versao
+    attributes:
+      label: Versão do app
+      description: Aparece em Configurações › Ajuda e feedback.
+      placeholder: "0.9.0"
+  - type: textarea
+    id: bom
+    attributes:
+      label: O que funcionou bem
+  - type: textarea
+    id: ruim
+    attributes:
+      label: O que atrapalhou ou confundiu
+  - type: textarea
+    id: falta
+    attributes:
+      label: O que faltou
+  - type: dropdown
+    id: nota
+    attributes:
+      label: De 0 a 10, quanto você recomendaria o app a um amigo?
+      options: ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]

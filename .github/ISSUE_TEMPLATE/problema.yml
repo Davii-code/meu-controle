@@ -1,0 +1,41 @@
+name: Problema (bug)
+description: Algo deu errado no app.
+labels: ["beta", "bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Antes de enviar: Configurações › Ajuda e feedback › **Exportar diagnóstico**, confira o arquivo e anexe aqui.
+        Não cole o seu arquivo de dados nem chaves de API.
+  - type: dropdown
+    id: sistema
+    attributes:
+      label: Sistema
+      options: ["Windows 11", "Windows 10", "Ubuntu 24.04", "Ubuntu 22.04", "Linux Mint", "Fedora", "Outro Linux"]
+    validations:
+      required: true
+  - type: input
+    id: versao
+    attributes:
+      label: Versão do app
+      placeholder: "0.9.0"
+  - type: dropdown
+    id: gravidade
+    attributes:
+      label: Perdeu algum dado?
+      options: ["Não", "Sim, perdi dados", "Não sei"]
+    validations:
+      required: true
+  - type: textarea
+    id: passos
+    attributes:
+      label: O que você fez
+      description: Passo a passo até o problema.
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: O que aconteceu e o que você esperava
+    validations:
+      required: true
