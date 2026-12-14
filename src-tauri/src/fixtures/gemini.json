@@ -1,0 +1,1 @@
+{"candidates":[{"content":{"role":"model","parts":[{"text":"{\"resposta\":\"Hábito criado.\","},{"text":"\"acoes\":[{\"tipo\":\"habito\",\"nome\":\"Alongar\",\"periodo\":\"manha\",\"dias\":[1,2,3,4,5]}]}"}]},"finishReason":"STOP"}],"modelVersion":"gemini-2.5-flash"}

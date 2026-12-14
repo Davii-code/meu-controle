@@ -40,7 +40,7 @@ const PAL=['#7c5cff','#ff9f43','#10b981','#3b82f6','#ec4899','#f59e0b','#14b8a6'
 const corCat=c=>{let h=0;for(const ch of c)h=(h*31+ch.charCodeAt(0))>>>0;return PAL[h%PAL.length]};
 const av=c=>{const k=corCat(c);return `<span class="av" style="background:${k}1f;color:${k}">${esc(c.slice(0,1).toUpperCase())}</span>`};
 const tag=c=>{const k=corCat(c);return `<span class="tag" style="background:${k}1f;color:${k}">${esc(c)}</span>`};
-const ring=(p,s=72,lbl)=>`<svg viewBox="0 0 72 72" width="${s}" height="${s}"><circle cx="36" cy="36" r="30" fill="none" stroke="var(--v2)" stroke-width="8"/><circle cx="36" cy="36" r="30" fill="none" stroke="${AC()}" stroke-width="8" stroke-linecap="round" pathLength="100" stroke-dasharray="${Math.min(100,p).toFixed(1)} 100" transform="rotate(-90 36 36)"/><text x="36" y="41" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">${esc(lbl??(p.toFixed(0)+'%'))}</text></svg>`;
+const ring=(p,s=72,lbl)=>`<svg viewBox="0 0 72 72" width="${s}" height="${s}" role="img" aria-label="${esc(lbl??(p.toFixed(0)+'%'))}"><circle cx="36" cy="36" r="30" fill="none" stroke="var(--v2)" stroke-width="8"/><circle cx="36" cy="36" r="30" fill="none" stroke="${AC()}" stroke-width="8" stroke-linecap="round" pathLength="100" stroke-dasharray="${Math.min(100,p).toFixed(1)} 100" transform="rotate(-90 36 36)"/><text x="36" y="41" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">${esc(lbl??(p.toFixed(0)+'%'))}</text></svg>`;
 
 function exemplo(){
   const d=new Date(),L=[],T=hoje();
@@ -59,8 +59,8 @@ function exemplo(){
   const tk=(titulo,lista,prazo,prioridade,extra)=>({id:uid(),titulo,notas:'',lista,prazo,prioridade,recorrencia:'',sub:[],feito:false,feitoEm:'',...extra});
   return{versao:VERSAO,exemplo:true,
     config:{nome:'',moeda:'BRL',categorias:['Salário','Extra','Moradia','Alimentação','Transporte','Educação','Lazer','Saúde','Outros'],listas:['Pessoal','Trabalho','Estudos','Casa'],
-      regras:[{p:'ifood',c:'Alimentação'},{p:'uber',c:'Transporte'},{p:'netflix',c:'Lazer'},{p:'farmácia',c:'Saúde'}],auto:{cat:false,sub:true,rot:true},tema:{app:'Meu Controle',cor:'#6d4aff',modo:'',foto:''}},
-    lancamentos:L.filter(l=>l.data<=T),rotina:H,
+      regras:[{p:'ifood',c:'Alimentação'},{p:'uber',c:'Transporte'},{p:'netflix',c:'Lazer'},{p:'farmácia',c:'Saúde'}],auto:{cat:false,sub:true,rot:true},tema:{app:'Meu Controle',cor:'#6d4aff',modo:'',foto:''},orcamentos:{'Alimentação':900,'Lazer':400}},
+    lancamentos:L.filter(l=>l.data<=T),rotina:H,fixas:[],
     tarefas:[tk('Pagar fatura do cartão','Pessoal',T,'alta',{recorrencia:'mensal'}),tk('Enviar relatório semanal','Trabalho',addD(T,-1),'alta',{recorrencia:'semanal'}),
       tk('Revisar assinaturas','Pessoal',addD(T,2),'normal',{sub:[{t:'Listar serviços',f:true},{t:'Cancelar o que não uso',f:false},{t:'Anotar economia',f:false}]}),
       tk('Lista do capítulo 4','Estudos',addD(T,1),'normal'),tk('Trocar lâmpada da sala','Casa','','baixa'),
@@ -85,16 +85,21 @@ function valida(o,info={}){
     categorias:nomes(c.categorias,b.categorias),listas:nomes(c.listas,b.listas),
     regras:objs(c.regras).map(r=>({p:txt(r.p).trim(),c:txt(r.c).trim()})).filter(r=>r.p&&r.c),
     auto:{cat:typeof a.cat==='boolean'?a.cat:b.auto.cat,sub:typeof a.sub==='boolean'?a.sub:b.auto.sub,rot:typeof a.rot==='boolean'?a.rot:b.auto.rot},
-    tema:{app:txt(t.app).trim().slice(0,28)||'Meu Controle',cor:corOk(t.cor),modo:umDe(t.modo,['','light','dark'],''),foto:/^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=]+$/i.test(foto)?foto:''}};
+    tema:{app:txt(t.app).trim().slice(0,28)||'Meu Controle',cor:corOk(t.cor),modo:umDe(t.modo,['','light','dark'],''),foto:/^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=]+$/i.test(foto)?foto:''},
+    orcamentos:Object.fromEntries(Object.entries(ehObj(c.orcamentos)?c.orcamentos:{}).map(([k,v])=>[k.trim().slice(0,60),Math.abs(num(v))]).filter(([k,v])=>k&&v>0&&v<1e10))};
   const r={versao:VERSAO,config};if(o.exemplo===true)r.exemplo=true;if(typeof o.atualizadoEm==='string')r.atualizadoEm=o.atualizadoEm;
-  r.lancamentos=objs(o.lancamentos).map(l=>{const x={id:idNovo(l.id),data:dataOk(l.data)?l.data:(lerData(l.data)||hoje()),descricao:txt(l.descricao).trim(),categoria:txt(l.categoria).trim()||'Outros',tipo:l.tipo==='receita'?'receita':'despesa',valor:Math.abs(num(l.valor))};if(l.fitid)x.fitid=txt(l.fitid);return x});
+  r.lancamentos=objs(o.lancamentos).map(l=>{const x={id:idNovo(l.id),data:dataOk(l.data)?l.data:(lerData(l.data)||hoje()),descricao:txt(l.descricao).trim(),categoria:txt(l.categoria).trim()||'Outros',tipo:l.tipo==='receita'?'receita':'despesa',valor:Math.abs(num(l.valor))};if(l.fitid)x.fitid=txt(l.fitid);if(l.fixa)x.fixa=txt(l.fixa);return x});
+  const mesOk=x=>typeof x==='string'&&/^\d{4}-(0[1-9]|1[0-2])$/.test(x);
+  r.fixas=objs(o.fixas).map(f=>({id:idNovo(f.id),descricao:txt(f.descricao).trim().slice(0,120),categoria:txt(f.categoria).trim()||'Outros',tipo:f.tipo==='receita'?'receita':'despesa',valor:Math.abs(num(f.valor)),
+    dia:Number.isInteger(f.dia)&&f.dia>=1&&f.dia<=31?f.dia:1,inicio:mesOk(f.inicio)?f.inicio:hoje().slice(0,7),gerado:mesOk(f.gerado)?f.gerado:'',ativa:f.ativa!==false})).filter(f=>f.descricao&&f.valor>0);
   r.tarefas=objs(o.tarefas).map(k=>({id:idNovo(k.id),titulo:txt(k.titulo).trim()||'Tarefa sem título',notas:txt(k.notas),lista:txt(k.lista).trim()||'Pessoal',prazo:dataOk(k.prazo)?k.prazo:'',
     prioridade:umDe(k.prioridade,['alta','normal','baixa'],'normal'),recorrencia:umDe(k.recorrencia,['','diaria','semanal','mensal'],''),
-    sub:objs(k.sub).map(s=>({t:txt(s.t),f:s.f===true})),feito:k.feito===true,feitoEm:dataOk(k.feitoEm)?k.feitoEm:''}));
+    sub:objs(k.sub).map(s=>({t:txt(s.t),f:s.f===true})),feito:k.feito===true,feitoEm:dataOk(k.feitoEm)?k.feitoEm:'',
+    ...(Number.isInteger(k.diaMes)&&k.diaMes>=1&&k.diaMes<=31&&k.recorrencia==='mensal'?{diaMes:k.diaMes}:{})}));
   r.rotina=objs(o.rotina).map(h=>{const dias=[...new Set(arr(h.dias).map(Number).filter(d=>Number.isInteger(d)&&d>=0&&d<7))].sort();
     return{id:idNovo(h.id),nome:txt(h.nome).trim()||'Hábito',periodo:umDe(h.periodo,Object.keys(PER),'manha'),dias:dias.length?dias:[0,1,2,3,4,5,6],feitos:[...new Set(arr(h.feitos).filter(dataOk))]}});
   r.metas=objs(o.metas).map(m=>({id:idNovo(m.id),nome:txt(m.nome).trim()||'Meta',alvo:Math.abs(num(m.alvo)),atual:Math.max(0,num(m.atual))}));
-  r.lancamentos.forEach(l=>{if(!config.categorias.includes(l.categoria))config.categorias.push(l.categoria)});
+  [...r.lancamentos,...r.fixas].forEach(l=>{if(!config.categorias.includes(l.categoria))config.categorias.push(l.categoria)});
   r.tarefas.forEach(k=>{if(!config.listas.includes(k.lista))config.listas.push(k.lista)});
   info.descartados=desc;return r;
 }
@@ -103,13 +108,19 @@ const A=window.Armazenamento||{tauri:false};
 let S;if(A.tauri)S=exemplo();else try{S=valida(JSON.parse(localStorage.getItem(KEY)))}catch(e){S=exemplo()}
 let bloqueado=A.tauri;/* no app, não grava nada até o arquivo ter sido lido com sucesso */
 let IA={prov:'',model:'',key:'',url:''};try{IA={...IA,...JSON.parse(localStorage.getItem(KEYIA)||'{}')}}catch(e){}
-let editL=null,handle=null,dl=null,undo=null,mesSel=hoje().slice(0,7),listaSel='',vista='visao',edId=null,edSubs=[];
+let editL=null,handle=null,dl=null,undo=null,mesSel=hoje().slice(0,7),listaSel='',vista='visao',edId=null,edSubs=[],limL=100,protegido=false;
+const FEEDBACK='https://github.com/Davii-code/meu-controle/issues/new/choose';
+/* Registro local de erros (telemetria zero: nada sai do computador sozinho). Sem dados pessoais, só a mensagem do erro. */
+const LOG=[];
+function registrar(nivel,msg){const m=String(msg).slice(0,500);LOG.push(new Date().toISOString()+' ['+nivel+'] '+m);if(LOG.length>200)LOG.shift();if(A.tauri)A.registrar(nivel,m).catch(()=>{})}
+window.addEventListener('error',e=>registrar('erro',(e.message||'erro')+' @'+String(e.filename||'').split('/').pop()+':'+(e.lineno||0)));
+window.addEventListener('unhandledrejection',e=>registrar('erro','promessa: '+(e.reason&&e.reason.message||e.reason)));
 const fmt=v=>{try{return new Intl.NumberFormat('pt-BR',{style:'currency',currency:S.config.moeda}).format(v)}catch(e){return v.toFixed(2)}};
 
 function status(t,s,ok){$('stt').textContent=t;$('sts').textContent=s;$('st').classList.toggle('ok',!!ok)}
 const nomeArq=c=>String(c||'').split(/[\\/]/).pop();
 function avisoGravacao(r){
-  if(r.ok){status('Salvo no computador',nomeArq(r.info.caminho)+' · salvamento automático',true);return}
+  if(r.ok){protegido=!!r.info.protegido;status('Salvo no computador',nomeArq(r.info.caminho)+(protegido?' · protegido por senha':' · salvamento automático'),true);return}
   if(r.erro.includes('ALTERADO_FORA')){conflito();return}
   status('Erro ao gravar',r.erro,false);toast('Não consegui gravar o arquivo: '+r.erro);
 }
@@ -125,18 +136,32 @@ async function persist(){
   if(A.tauri){if(!bloqueado)A.salvar(JSON.stringify(S,null,2),avisoGravacao);render();return}
   /* Sem arquivo aberto, o localStorage é a única cópia: se falhar (cota cheia, modo privado), avisar. */
   try{localStorage.setItem(KEY,JSON.stringify(S));if(persist.falhou&&!handle)status('Só neste navegador','Salve num arquivo para guardar no computador.',false);persist.falhou=false}
-  catch(e){if(!handle){status('Não foi salvo','O espaço do navegador acabou. Use “Salvar em arquivo” agora.',false);if(!persist.falhou)setTimeout(()=>toast('Não consegui salvar no navegador. Clique em “Salvar em arquivo” para não perder dados.'),0)}persist.falhou=true}
+  catch(e){registrar('erro','localStorage: '+e.name);if(!handle){status('Não foi salvo','O espaço do navegador acabou. Use “Salvar em arquivo” agora.',false);if(!persist.falhou)setTimeout(()=>toast('Não consegui salvar no navegador. Clique em “Salvar em arquivo” para não perder dados.'),0)}persist.falhou=true}
   if(handle){try{const w=await handle.createWritable();await w.write(JSON.stringify(S,null,2));await w.close();status('Salvo no computador',handle.name+' · salvamento automático',true)}catch(e){status('Erro ao gravar','Não consegui gravar em '+handle.name,false)}}
   render();
 }
 function toast(msg,u){$('tMsg').textContent=msg;undo=u||null;$('tUndo').hidden=!u;$('toast').hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').hidden=true,5000)}
 $('tUndo').onclick=()=>{if(undo){S=undo;undo=null;persist();$('toast').hidden=true}};
-function confirma(msg){return new Promise(r=>{$('dMsg').textContent=msg;$('dlg').hidden=false;$('dYes').onclick=()=>{$('dlg').hidden=true;r(true)};$('dNo').onclick=()=>{$('dlg').hidden=true;r(false)}})}
+/* Diálogos: foco vai para dentro ao abrir, fica preso nele (Tab) e volta para onde estava ao fechar. */
+const pilhaFoco=[];
+function abrirDlg(id,foco){const d=$(id);if(d.hidden){pilhaFoco.push(document.activeElement);d.hidden=false}(foco?$(foco):d.querySelector('input,select,textarea,button'))?.focus()}
+function fecharDlg(id){const d=$(id);if(d.hidden)return;d.hidden=true;const f=pilhaFoco.pop();if(f&&f.focus&&document.contains(f))f.focus()}
+document.addEventListener('keydown',e=>{if(e.key!=='Tab')return;const d=[...document.querySelectorAll('.dlg')].reverse().find(x=>!x.hidden);if(!d)return;
+  const F=[...d.querySelectorAll('button,input,select,textarea,a[href]')].filter(x=>!x.disabled&&x.offsetParent!==null);if(!F.length)return;const a=F[0],z=F.at(-1);
+  if(!d.contains(document.activeElement)){e.preventDefault();a.focus()}else if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}});
+function confirma(msg){return new Promise(r=>{$('dMsg').textContent=msg;abrirDlg('dlg','dNo');$('dYes').onclick=()=>{fecharDlg('dlg');r(true)};$('dNo').onclick=()=>{fecharDlg('dlg');r(false)}})}
+/* Pede uma senha. Resolve com o texto digitado (o diálogo continua aberto: quem chamou fecha) ou null se cancelar. */
+function pedirSenha(o){return new Promise(res=>{
+  $('pwH').textContent=o.titulo;$('pwMsg').textContent=o.msg;$('pwSenha').value='';$('pwErro').textContent=o.erro||'';$('pwErro').hidden=!o.erro;
+  $('pwNo').hidden=!o.cancelar;$('pwOutro').hidden=!o.outro;$('pwOk').textContent=o.botao||'Desbloquear';abrirDlg('pwDlg','pwSenha');
+  $('pwF').onsubmit=e=>{e.preventDefault();const v=$('pwSenha').value;if(v)res(v)};
+  $('pwNo').onclick=()=>{fecharDlg('pwDlg');res(null)};
+  $('pwOutro').onclick=()=>{fecharDlg('pwDlg');res(null);$('bOpen').click()}})}
 const snap=()=>JSON.parse(JSON.stringify(S));
 
 /* ---------- arquivos ---------- */
 async function baixar(nome,txt,mime){
-  if(A.tauri){try{const c=await A.escolher('salvar',nome.endsWith('.csv')?'csv':'json',nome);if(!c)return;await A.gravarTexto(c,txt);toast('Arquivo salvo: '+nomeArq(c))}catch(e){toast('Não consegui salvar: '+e)}return}
+  if(A.tauri){try{const c=await A.escolher('salvar',nome.split('.').pop(),nome);if(!c)return;await A.gravarTexto(c,txt);toast('Arquivo salvo: '+nomeArq(c))}catch(e){toast('Não consegui salvar: '+e)}return}
   if(dl){try{await dl.save({filename:nome,data:txt});toast('Arquivo '+nome+' gerado');return}catch(e){toast('Download cancelado ou bloqueado');return}}
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:mime}));a.download=nome;document.body.append(a);a.click();a.remove();toast('Arquivo '+nome+' gerado')}catch(e){toast('Este ambiente não permite download')}
 }
@@ -191,12 +216,14 @@ function importarLanc(L,u,origem){
 async function textoDe(f){const b=await f.arrayBuffer();try{return new TextDecoder('utf-8',{fatal:true}).decode(b)}catch(e){return new TextDecoder('windows-1252').decode(b)}}
 
 $('bOpen').onclick=async()=>{
-  if(A.tauri){try{const c=await A.escolher('abrir','json');if(!c)return;const info={};S=valida(JSON.parse(await A.lerArquivo(c)),info);delete S.exemplo;await A.usarArquivo(c);bloqueado=false;status('Salvo no computador',nomeArq(c)+' · salvamento automático',true);render();toast('Arquivo aberto: '+nomeArq(c))}catch(e){toast('Não deu para abrir: '+(e.message||e))}return}
+  if(A.tauri){try{const c=await A.escolher('abrir','json');if(!c)return;const info={},bruto=JSON.parse(await A.lerArquivo(c));
+    if(bruto&&bruto.formato==='meu-controle-protegido'){await A.usarArquivo(c);await carregarDoArquivo();return}
+    S=valida(bruto,info);delete S.exemplo;await A.usarArquivo(c);bloqueado=false;protegido=false;status('Salvo no computador',nomeArq(c)+' · salvamento automático',true);render();toast('Arquivo aberto: '+nomeArq(c))}catch(e){toast('Não deu para abrir: '+(e.message||e))}return}
   if(window.showOpenFilePicker){try{const[h]=await showOpenFilePicker({types:[{description:'Dados',accept:{'application/json':['.json']}}]});S=valida(JSON.parse(await (await h.getFile()).text()));delete S.exemplo;handle=h;await persist();toast('Arquivo aberto: '+h.name);return}catch(e){if(e.name==='AbortError')return}}
   $('imp').click();
 };
 $('bSave').onclick=async()=>{
-  if(A.tauri){try{const c=await A.escolher('salvar','json','meu-controle.json');if(!c)return;const r=await A.moverPara(c,JSON.stringify(S,null,2));bloqueado=false;status('Salvo no computador',nomeArq(r.caminho)+' · salvamento automático',true);toast('Agora os dados ficam em '+r.caminho)}catch(e){toast('Não consegui salvar: '+(e.message||e))}return}
+  if(A.tauri){try{const c=await A.escolher('salvar','json','meu-controle.json');if(!c)return;const r=await A.moverPara(c,JSON.stringify(S,null,2));bloqueado=false;protegido=!!r.protegido;status('Salvo no computador',nomeArq(r.caminho)+(protegido?' · protegido por senha':' · salvamento automático'),true);toast('Agora os dados ficam em '+r.caminho)}catch(e){toast('Não consegui salvar: '+(e.message||e))}return}
   if(window.showSaveFilePicker){try{handle=await showSaveFilePicker({suggestedName:'meu-controle.json',types:[{description:'Dados',accept:{'application/json':['.json']}}]});await persist();toast('Salvando automaticamente em '+handle.name);return}catch(e){if(e.name==='AbortError')return}}
   baixar('meu-controle.json',JSON.stringify(S,null,2),'application/json');
 };
@@ -214,10 +241,18 @@ $('clr').onclick=async()=>{if(await confirma('Apagar todos os lançamentos, háb
 
 /* ---------- regras e IA ---------- */
 const regra=desc=>{const d=String(desc||'').toLowerCase();return (S?.config.regras||[]).find(r=>r.p&&d.includes(r.p.toLowerCase()))?.c||''};
-const PROV={anthropic:['Claude','Anthropic','claude-haiku-5-5'],openai:['ChatGPT','OpenAI','gpt-4o-mini'],gemini:['Gemini','Google','gemini-2.0-flash'],ollama:['Ollama','Local, sem internet','llama3.2']};
+/* Provedores: nome, descrição, modelo padrão e sugestões (a pessoa pode digitar outro). */
+const PROV={anthropic:['Claude','Anthropic','claude-haiku-5-5',['claude-haiku-5-5','claude-sonnet-5-5','claude-opus-5-5']],
+  openai:['ChatGPT','OpenAI','gpt-5-mini',['gpt-5-mini','gpt-5','gpt-5-nano','gpt-4.1-mini']],
+  gemini:['Gemini','Google','gemini-2.5-flash',['gemini-2.5-flash','gemini-2.5-flash-lite','gemini-2.5-pro']],
+  ollama:['Ollama','Local, sem internet','llama3.2',['llama3.2','qwen3','gemma3','mistral']]};
+const IAERRO='A IA respondeu num formato inesperado. Nada foi aplicado.';
 async function chamarIA(system,user){
   if(!IA.prov)throw new Error('Conecte uma IA na aba Assistente IA');
-  const m=IA.model||PROV[IA.prov][2];let r,j;
+  const m=IA.model||PROV[IA.prov][2];
+  /* App instalado: o núcleo Rust busca a chave no cofre do sistema e faz a chamada (endereços fixos, timeout, limite de tamanho). */
+  if(A.tauri){try{return await A.iaChamar(IA.prov,m,IA.url||'',system,user)}catch(e){const t=String(e&&e.message||e);throw new Error(t==='SEM_CHAVE'?'falta a chave de API: cole na aba Assistente IA':t)}}
+  let r,j;
   try{
     if(IA.prov==='anthropic'){r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':IA.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:m,max_tokens:1200,system,messages:[{role:'user',content:user}]})});j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);return j.content.map(c=>c.text||'').join('')}
     if(IA.prov==='openai'){r=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+IA.key},body:JSON.stringify({model:m,messages:[{role:'system',content:system},{role:'user',content:user}]})});j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);return j.choices[0].message.content}
@@ -225,20 +260,55 @@ async function chamarIA(system,user){
     r=await fetch((IA.url||'http://localhost:11434').replace(/\/$/,'')+'/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({model:m,stream:false,messages:[{role:'system',content:system},{role:'user',content:user}]})});j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j.message.content;
   }catch(e){if(e instanceof TypeError)throw new Error('sem acesso à rede daqui. Na página publicada a conexão externa é bloqueada: use o arquivo offline ou o app instalado.');throw e}
 }
-const jsonDe=t=>{const a=t.indexOf('{'),b=t.lastIndexOf('}');return JSON.parse(t.slice(a,b+1))};
+/* Tira o JSON do meio do texto (a IA às vezes cerca com ```json). Falha com mensagem amigável. */
+const jsonDe=t=>{const x=String(t??''),a=x.indexOf('{'),b=x.lastIndexOf('}');if(a<0||b<a)throw new Error(IAERRO);try{return JSON.parse(x.slice(a,b+1))}catch(e){throw new Error(IAERRO)}};
+/* Confere cada ação proposta pela IA (tipos, datas, enums, tamanhos) antes de mostrar. O que não passa é descartado. */
+function acaoValida(a){
+  if(!ehObj(a))return null;
+  if(a.tipo==='lancamento'){const d=txt(a.descricao).trim().slice(0,120),v=Math.abs(num(a.valor));if(!d||!(v>0)||v>1e9)return null;
+    return{tipo:'lancamento',descricao:d,valor:Math.round(v*100)/100,mov:a.mov==='receita'?'receita':'despesa',categoria:S.config.categorias.includes(a.categoria)?a.categoria:(regra(d)||'Outros'),data:dataOk(a.data)?a.data:hoje()}}
+  if(a.tipo==='tarefa'){const t=txt(a.titulo).trim().slice(0,200);if(!t)return null;
+    return{tipo:'tarefa',titulo:t,prazo:dataOk(a.prazo)?a.prazo:'',prioridade:umDe(a.prioridade,['alta','normal','baixa'],'normal'),lista:txt(a.lista).trim().slice(0,40)||'Pessoal'}}
+  if(a.tipo==='habito'){const n=txt(a.nome).trim().slice(0,80);if(!n)return null;const dias=[...new Set(arr(a.dias).map(Number).filter(d=>Number.isInteger(d)&&d>=0&&d<7))].sort();
+    return{tipo:'habito',nome:n,periodo:umDe(a.periodo,Object.keys(PER),'manha'),dias:dias.length?dias:[0,1,2,3,4,5,6]}}
+  return null}
+function respostaIA(r){
+  if(!ehObj(r))throw new Error(IAERRO);
+  const L=arr(r.acoes),ok=L.slice(0,10).map(acaoValida).filter(Boolean);
+  return{resposta:txt(r.resposta).trim().slice(0,500)||'Pronto.',acoes:ok,descartadas:L.length-ok.length}}
 function iaStatus(t,c){$('iaSt').textContent=t;$('iaSt').className='pill '+(c||'')}
+function camposIA(p){
+  $('iaModel').placeholder=p?PROV[p][2]:'Escolha um provedor';$('iaKeyL').hidden=p==='ollama';$('iaUrlL').hidden=p!=='ollama';
+  $('iaModelos').innerHTML=p?PROV[p][3].map(m=>`<option value="${esc(m)}">`).join(''):'';
+  $('iaKeySt').textContent='';
+  if(A.tauri&&p&&p!=='ollama')A.iaTemChave(p).then(t=>{$('iaKeySt').textContent=t?'Já existe uma chave guardada no cofre. Cole outra só se quiser trocar.':''}).catch(e=>{$('iaKeySt').textContent=String(e)});
+}
 function renderIA(){
   $('iaProv').innerHTML=Object.entries(PROV).map(([k,[n,s]])=>`<label><input type="radio" name="prov" value="${k}" ${IA.prov===k?'checked':''}><span>${esc(n)}<small>${esc(s)}</small></span></label>`).join('');
-  const p=document.querySelector('[name=prov]:checked')?.value||IA.prov;
-  $('iaModel').placeholder=p?PROV[p][2]:'Escolha um provedor';$('iaKeyL').hidden=p==='ollama';$('iaUrlL').hidden=p!=='ollama';
+  camposIA(document.querySelector('[name=prov]:checked')?.value||IA.prov);
+  if(document.activeElement!==$('iaModel'))$('iaModel').value=IA.model||'';
+  if(document.activeElement!==$('iaUrl'))$('iaUrl').value=IA.url||'';
   if(IA.prov)iaStatus('Conectada: '+PROV[IA.prov][0],'ok');else iaStatus('Desligada');
 }
-$('iaProv').addEventListener('change',()=>{const p=document.querySelector('[name=prov]:checked').value;$('iaModel').placeholder=PROV[p][2];$('iaKeyL').hidden=p==='ollama';$('iaUrlL').hidden=p!=='ollama'});
-$('iaSalvar').onclick=()=>{const p=document.querySelector('[name=prov]:checked')?.value;if(!p){toast('Escolha um provedor');return}
-  if(p!=='ollama'&&!$('iaKey').value.trim()&&IA.prov!==p){toast('Cole a chave de API');return}
-  IA={prov:p,model:$('iaModel').value.trim(),key:$('iaKey').value.trim()||(IA.prov===p?IA.key:''),url:$('iaUrl').value.trim()};
-  try{localStorage.setItem(KEYIA,JSON.stringify(IA))}catch(e){}$('iaKey').value='';renderIA();toast('Conexão salva neste computador')};
-$('iaDesl').onclick=()=>{IA={prov:'',model:'',key:'',url:''};try{localStorage.removeItem(KEYIA)}catch(e){}renderIA();toast('IA desconectada')};
+const gravarIA=()=>{try{localStorage.setItem(KEYIA,JSON.stringify(A.tauri?{prov:IA.prov,model:IA.model,url:IA.url}:IA))}catch(e){}};
+/* App instalado: chave antiga que estava no localStorage vai para o cofre e some do navegador interno. */
+async function migrarChaveIA(){
+  if(!A.tauri||!IA.key)return;
+  try{if(IA.prov&&IA.prov!=='ollama')await A.iaSalvarChave(IA.prov,IA.key);IA.key='';gravarIA()}catch(e){toast('Não consegui mover a chave da IA para o cofre do sistema: '+e)}}
+$('iaProv').addEventListener('change',()=>camposIA(document.querySelector('[name=prov]:checked').value));
+$('iaSalvar').onclick=async()=>{const p=document.querySelector('[name=prov]:checked')?.value;if(!p){toast('Escolha um provedor');return}
+  const chave=$('iaKey').value.trim();
+  if(A.tauri){
+    try{if(chave&&p!=='ollama')await A.iaSalvarChave(p,chave);else if(p!=='ollama'&&!await A.iaTemChave(p)){toast('Cole a chave de API');return}}
+    catch(e){toast(String(e));return}
+    IA={prov:p,model:$('iaModel').value.trim(),key:'',url:$('iaUrl').value.trim()};
+  }else{
+    if(p!=='ollama'&&!chave&&IA.prov!==p){toast('Cole a chave de API');return}
+    IA={prov:p,model:$('iaModel').value.trim(),key:chave||(IA.prov===p?IA.key:''),url:$('iaUrl').value.trim()};
+  }
+  gravarIA();$('iaKey').value='';renderIA();toast(A.tauri?'Conexão salva. A chave está no cofre do sistema.':'Conexão salva neste computador')};
+$('iaDesl').onclick=async()=>{if(A.tauri)for(const p of Object.keys(PROV))if(p!=='ollama')await A.iaApagarChave(p).catch(()=>{});
+  IA={prov:'',model:'',key:'',url:''};try{localStorage.removeItem(KEYIA)}catch(e){}renderIA();toast(A.tauri?'IA desconectada e chaves apagadas do cofre':'IA desconectada')};
 $('iaTestar').onclick=async()=>{iaStatus('Testando…');try{await chamarIA('Responda apenas: ok','teste');iaStatus('Funcionando','ok')}catch(e){iaStatus('Falhou','err');toast('Não conectou: '+e.message)}};
 const EX=['gastei 45 no ifood ontem','cria tarefa pagar luz sexta, prioridade alta','quero criar o hábito de alongar toda manhã','recebi 800 de freela hoje'];
 $('iaEx').innerHTML=EX.map(e=>`<button type="button" data-ex="${esc(e)}">${esc(e)}</button>`).join('');
@@ -253,21 +323,21 @@ Ações possíveis:
 {"tipo":"lancamento","descricao":"","valor":0,"mov":"despesa|receita","categoria":"uma das categorias","data":"AAAA-MM-DD"}
 {"tipo":"tarefa","titulo":"","prazo":"AAAA-MM-DD ou vazio","prioridade":"alta|normal|baixa","lista":"uma das listas"}
 {"tipo":"habito","nome":"","periodo":"manha|tarde|noite","dias":[0-6, 0=domingo]}`;
-  try{const r=jsonDe(await chamarIA(sys,cmd));propostas=(r.acoes||[]).slice(0,10);
-    iaSaida(`<div class="out">${esc(r.resposta||'Pronto.')}</div>`+(propostas.length?`<div style="margin-top:10px">${propostas.map((a,i)=>`<label class="act"><input type="checkbox" checked data-p="${i}"><span>${descAcao(a)}</span></label>`).join('')}</div><div class="btns" style="margin-top:10px"><button class="pri" id="iaAplicar">Aplicar selecionadas</button></div>`:''));
+  try{const r=respostaIA(jsonDe(await chamarIA(sys,cmd)));propostas=r.acoes;
+    iaSaida(`<div class="out">${esc(r.resposta)}${r.descartadas?`<br><small>${r.descartadas} sugestão(ões) incompleta(s) foi(ram) ignorada(s).</small>`:''}</div>`+(propostas.length?`<div style="margin-top:10px">${propostas.map((a,i)=>`<label class="act"><input type="checkbox" checked data-p="${i}"><span>${descAcao(a)}</span></label>`).join('')}</div><div class="btns" style="margin-top:10px"><button class="pri" id="iaAplicar">Aplicar selecionadas</button></div>`:''));
   }catch(e){iaSaida(`<div class="out">Não deu: ${esc(e.message)}</div>`)}
 };
 function descAcao(a){
-  if(a.tipo==='lancamento')return `<b>Lançamento</b> · ${esc(a.descricao)} · ${a.mov==='receita'?'+':'−'} ${esc(fmt(num(a.valor)))} · ${esc(a.categoria)} · ${esc(dBr(String(a.data||hoje())))}`;
+  if(a.tipo==='lancamento')return `<b>Lançamento</b> · ${esc(a.descricao)} · ${a.mov==='receita'?'+':'−'} ${esc(fmt(a.valor))} · ${esc(a.categoria)} · ${esc(dBr(a.data))}`;
   if(a.tipo==='tarefa')return `<b>Tarefa</b> · ${esc(a.titulo)}${a.prazo?' · até '+esc(dBr(a.prazo)):''} · ${esc(a.prioridade||'normal')} · ${esc(a.lista||'Pessoal')}`;
   if(a.tipo==='habito')return `<b>Hábito</b> · ${esc(a.nome)} · ${esc(PER[a.periodo]||'Manhã')} · ${esc((a.dias||[]).map(d=>DN[d]).join(', ')||'todo dia')}`;
   return esc(JSON.stringify(a));
 }
 $('iaOut').addEventListener('click',e=>{if(e.target.id!=='iaAplicar')return;const u=snap();let n=0;
   document.querySelectorAll('[data-p]').forEach(c=>{if(!c.checked)return;const a=propostas[+c.dataset.p];n++;
-    if(a.tipo==='lancamento')S.lancamentos.push({id:uid(),data:/^\d{4}-\d{2}-\d{2}$/.test(a.data)?a.data:hoje(),descricao:String(a.descricao||'Lançamento'),categoria:S.config.categorias.includes(a.categoria)?a.categoria:(regra(a.descricao)||'Outros'),tipo:a.mov==='receita'?'receita':'despesa',valor:Math.abs(num(a.valor))});
-    if(a.tipo==='tarefa'){const l=String(a.lista||'Pessoal');if(!S.config.listas.includes(l))S.config.listas.push(l);S.tarefas.push({id:uid(),titulo:String(a.titulo||'Tarefa'),notas:'',lista:l,prazo:/^\d{4}-\d{2}-\d{2}$/.test(a.prazo)?a.prazo:'',prioridade:['alta','normal','baixa'].includes(a.prioridade)?a.prioridade:'normal',recorrencia:'',sub:[],feito:false,feitoEm:''})}
-    if(a.tipo==='habito')S.rotina.push({id:uid(),nome:String(a.nome||'Hábito'),periodo:PER[a.periodo]?a.periodo:'manha',dias:Array.isArray(a.dias)&&a.dias.length?a.dias.filter(d=>d>=0&&d<7):[0,1,2,3,4,5,6],feitos:[]});
+    if(a.tipo==='lancamento')S.lancamentos.push({id:uid(),data:a.data,descricao:a.descricao,categoria:a.categoria,tipo:a.mov,valor:a.valor});
+    if(a.tipo==='tarefa'){if(!S.config.listas.includes(a.lista))S.config.listas.push(a.lista);S.tarefas.push({id:uid(),titulo:a.titulo,notas:'',lista:a.lista,prazo:a.prazo,prioridade:a.prioridade,recorrencia:'',sub:[],feito:false,feitoEm:''})}
+    if(a.tipo==='habito')S.rotina.push({id:uid(),nome:a.nome,periodo:a.periodo,dias:a.dias,feitos:[]});
   });delete S.exemplo;iaSaida(`<div class="out">${n} ação(ões) aplicada(s).</div>`);toast('Aplicado pelo assistente',u);persist()});
 $('iaResumo').onclick=async()=>{
   iaSaida('<div class="out">Montando o resumo…</div>');
@@ -289,7 +359,7 @@ $('fL').onsubmit=async e=>{e.preventDefault();const v=num($('lVal').value);if(v<
   S.lancamentos.push(l);delete S.exemplo;$('lDesc').value='';$('lVal').value='';$('lDesc').focus();
   if(!cat&&S.config.auto.cat&&IA.prov){toast('Categorizando com IA…');persist();
     try{const r=(await chamarIA('Responda só com o nome exato de uma destas categorias: '+S.config.categorias.join(', '),desc)).trim();const k=S.config.categorias.find(c=>r.toLowerCase().includes(c.toLowerCase()));if(k){l.categoria=k;toast('IA categorizou como '+k);persist()}}catch(err){toast('IA indisponível: ficou em Outros')}
-  }else{toast(via?'Adicionado em '+l.categoria+' '+via:'Lançamento adicionado');persist()}
+  }else{toast((via?'Adicionado em '+l.categoria+' '+via:'Lançamento adicionado')+avisoOrc(l));persist()}
 };
 function sairEdicao(){editL=null;$('lBtn').textContent='Adicionar';$('lCancel').hidden=true;$('lDesc').value='';$('lVal').value='';$('lData').value=hoje()}
 $('lCancel').onclick=sairEdicao;
@@ -299,7 +369,35 @@ $('fC').onsubmit=e=>{e.preventDefault();const c=$('cNova').value.trim();if(c&&!S
 $('cNome').onchange=e=>{S.config.nome=e.target.value.trim();persist()};
 $('cMoeda').onchange=e=>{S.config.moeda=e.target.value;persist()};
 $('mes').onchange=e=>{mesSel=e.target.value||hoje().slice(0,7);render()};
-['q','fMes','fCat'].forEach(i=>$(i).addEventListener('input',renderL));
+['q','fMes','fCat'].forEach(i=>$(i).addEventListener('input',()=>{limL=100;renderL()}));
+$('lMais').onclick=()=>{limL+=100;renderL()};
+
+/* ---------- orçamento por categoria ---------- */
+const gastoMes=(c,mes)=>S.lancamentos.filter(x=>x.tipo==='despesa'&&x.categoria===c&&x.data.startsWith(mes)).reduce((s,x)=>s+x.valor,0);
+function avisoOrc(l){if(l.tipo!=='despesa')return '';const lim=S.config.orcamentos[l.categoria];if(!lim)return '';const tot=gastoMes(l.categoria,l.data.slice(0,7));
+  return tot>lim?` · passou do orçamento de ${l.categoria} (${fmt(tot)} de ${fmt(lim)})`:''}
+const catsDespesa=()=>S.config.categorias.filter(c=>{const L=S.lancamentos.filter(l=>l.categoria===c);return !L.length||L.some(l=>l.tipo==='despesa')});
+$('orcList').addEventListener('change',e=>{const c=e.target.dataset.orc;if(c===undefined)return;const v=Math.abs(num(e.target.value));
+  if(v>0)S.config.orcamentos[c]=v;else delete S.config.orcamentos[c];persist()});
+
+/* ---------- despesas e receitas fixas ---------- */
+const mesSeg=k=>addM(k+'-01',1).slice(0,7);
+/* Lança cada fixa ativa nos meses que faltam até hoje (no máximo 36 para trás), no dia escolhido. */
+function gerarFixas(){
+  const T=hoje(),atual=T.slice(0,7);let n=0;
+  for(const f of S.fixas){if(!f.ativa)continue;let m=f.gerado?mesSeg(f.gerado):f.inicio;
+    for(let k=0;k<36&&m<=atual;k++){const d=noDia(m+'-01',f.dia);if(d>T)break;
+      S.lancamentos.push({id:uid(),data:d,descricao:f.descricao,categoria:f.categoria,tipo:f.tipo,valor:f.valor,fixa:f.id});f.gerado=m;n++;m=mesSeg(m)}}
+  return n}
+function aplicarFixas(){if(bloqueado)return;const n=gerarFixas();if(n){toast(`${n} lançamento${n>1?'s':''} fixo${n>1?'s':''} adicionado${n>1?'s':''}`);persist()}}
+$('fF').onsubmit=e=>{e.preventDefault();const v=num($('fxVal').value),dia=parseInt($('fxDia').value,10),desc=$('fxDesc').value.trim();
+  if(!(v>0)){toast('Informe um valor maior que zero');return}if(!(dia>=1&&dia<=31)){toast('O dia vai de 1 a 31');return}
+  const f={id:uid(),descricao:desc,categoria:$('fxCat').value||regra(desc)||'Outros',tipo:$('fxTipo').value,valor:v,dia,inicio:hoje().slice(0,7),gerado:'',ativa:true};
+  S.fixas.push(f);if(!S.config.categorias.includes(f.categoria))S.config.categorias.push(f.categoria);delete S.exemplo;$('fxDesc').value='';$('fxVal').value='';
+  const n=gerarFixas();toast(n?'Fixa cadastrada e já lançada neste mês':`Fixa cadastrada: entra todo dia ${dia}`);persist()};
+function renderF(){
+  $('fxList').innerHTML=S.fixas.map(f=>`<div class="fxr ${f.ativa?'':'pausada'}"><div><b>${esc(f.descricao)}</b><small>${f.tipo==='receita'?'Receita':'Despesa'} · todo dia ${f.dia} · ${esc(f.categoria)}${f.ativa?'':' · pausada'}</small></div><b class="num ${f.tipo==='receita'?'pos':'neg'}">${f.tipo==='receita'?'+':'−'} ${esc(fmt(f.valor))}</b><button class="x" data-a="pauF" data-id="${esc(f.id)}">${f.ativa?'Pausar':'Retomar'}</button><button class="x" data-a="delF" data-id="${esc(f.id)}" aria-label="Remover fixa ${esc(f.descricao)}">Remover</button></div>`).join('');
+  $('eF').hidden=S.fixas.length>0}
 
 /* ---------- rotina ---------- */
 $('hDias').innerHTML=DL.map((l,i)=>`<label title="${DNL[i]}"><input type="checkbox" value="${i}" checked><span>${l}</span></label>`).join('');
@@ -332,9 +430,11 @@ $('fQ').onsubmit=e=>{e.preventDefault();const t=parseRapido($('qTit').value.trim
 $('qMais').onclick=()=>abrirTarefa(null,$('qTit').value.trim());
 $('fLista').onsubmit=e=>{e.preventDefault();const n=$('nLista').value.trim();if(n&&!S.config.listas.includes(n))S.config.listas.push(n);listaSel=n;$('nLista').value='';persist()};
 $('tBusca').addEventListener('input',renderT);
-const proxima=(d,r)=>r==='diaria'?addD(d,1):r==='semanal'?addD(d,7):addM(d,1);
+/* Mensal volta ao dia original: 31/01 → 28/02 → 31/03 (o dia fica guardado em diaMes). */
+const noDia=(s,dia)=>{const[y,m]=parte(s),ult=new Date(y,m,0).getDate();return `${y}-${pad(m)}-${pad(Math.min(dia,ult))}`};
+const proxima=(d,r,dia)=>r==='diaria'?addD(d,1):r==='semanal'?addD(d,7):noDia(addM(d,1),dia||parte(d)[2]);
 function togTarefa(id){const t=S.tarefas.find(x=>x.id===id);if(!t)return;t.feito=!t.feito;t.feitoEm=t.feito?hoje():'';
-  if(t.feito&&t.recorrencia){const base=t.prazo&&t.prazo>=hoje()?t.prazo:hoje();const n={...t,id:uid(),feito:false,feitoEm:'',prazo:proxima(base,t.recorrencia),sub:t.sub.map(s=>({...s,f:false}))};S.tarefas.push(n);t.recorrencia='';toast('Feito! Próxima em '+dBr(n.prazo))}}
+  if(t.feito&&t.recorrencia){const base=t.prazo&&t.prazo>=hoje()?t.prazo:hoje();const dia=t.recorrencia==='mensal'?(t.diaMes||parte(base)[2]):undefined;const n={...t,id:uid(),feito:false,feitoEm:'',prazo:proxima(base,t.recorrencia,dia),sub:t.sub.map(s=>({...s,f:false}))};if(dia)n.diaMes=dia;S.tarefas.push(n);t.recorrencia='';toast('Feito! Próxima em '+dBr(n.prazo))}}
 function rotPrazo(p){const T=hoje();if(!p)return{t:'',c:''};if(p<T)return{t:'Atrasada · '+dBr(p).slice(0,5),c:'late'};if(p===T)return{t:'Hoje',c:'tod'};if(p===addD(T,1))return{t:'Amanhã',c:''};return{t:DN[dow(p)]+', '+dBr(p).slice(0,5),c:''}}
 const RECN={diaria:'todo dia',semanal:'toda semana',mensal:'todo mês'};
 function linhaTarefa(t,mostrarLista=true){const pz=rotPrazo(t.prazo),sf=t.sub.filter(s=>s.f).length;
@@ -355,21 +455,21 @@ function abrirTarefa(id,tit=''){
   edId=id;const t=id?S.tarefas.find(x=>x.id===id):{titulo:tit,notas:'',lista:listaSel||'Pessoal',prazo:'',prioridade:'normal',recorrencia:'',sub:[]};
   $('tdH').textContent=id?'Editar tarefa':'Nova tarefa';$('tdTit').value=t.titulo;$('tdNotas').value=t.notas;
   $('tdLista').innerHTML=opts(S.config.listas,t.lista);$('tdPrazo').value=t.prazo;$('tdPri').value=t.prioridade;$('tdRec').value=t.recorrencia;
-  edSubs=t.sub.map(s=>({...s}));renderSubs();$('tdDel').hidden=!id;$('tdlg').hidden=false;$('tdTit').focus();
+  edSubs=t.sub.map(s=>({...s}));renderSubs();$('tdDel').hidden=!id;abrirDlg('tdlg','tdTit');
 }
 function renderSubs(){$('tdSubs').innerHTML=edSubs.map((s,i)=>`<div class="sub"><input type="checkbox" ${s.f?'checked':''} data-si="${i}" aria-label="Passo feito"><input type="text" value="${esc(s.t)}" data-st="${i}" aria-label="Passo"><button type="button" class="x" data-sd="${i}" aria-label="Remover passo">×</button></div>`).join('');
   $('tdIA').hidden=!(S.config.auto.sub&&IA.prov&&!edSubs.length)}
 $('tdSubs').addEventListener('input',e=>{const i=e.target.dataset;if(i.si!==undefined)edSubs[+i.si].f=e.target.checked;if(i.st!==undefined)edSubs[+i.st].t=e.target.value});
 $('tdSubs').addEventListener('click',e=>{const d=e.target.dataset.sd;if(d!==undefined){edSubs.splice(+d,1);renderSubs()}});
 $('tdSubF').onsubmit=e=>{e.preventDefault();const v=$('tdSubN').value.trim();if(v){edSubs.push({t:v,f:false});$('tdSubN').value='';renderSubs();$('tdSubN').focus()}};
-$('tdIA').onclick=async()=>{$('tdIA').textContent='Pensando…';try{const r=jsonDe(await chamarIA('Quebre a tarefa em 3 a 6 passos curtos e práticos. Responda só JSON: {"passos":["..."]}',$('tdTit').value+($('tdNotas').value?'. '+$('tdNotas').value:'')));edSubs=(r.passos||[]).slice(0,8).map(t=>({t:String(t),f:false}));renderSubs()}catch(e){toast('IA: '+e.message)}$('tdIA').textContent='Quebrar em passos com IA'};
-$('tdNo').onclick=()=>{$('tdlg').hidden=true};
+$('tdIA').onclick=async()=>{$('tdIA').textContent='Pensando…';try{const r=jsonDe(await chamarIA('Quebre a tarefa em 3 a 6 passos curtos e práticos. Responda só JSON: {"passos":["..."]}',$('tdTit').value+($('tdNotas').value?'. '+$('tdNotas').value:'')));if(!ehObj(r))throw new Error(IAERRO);edSubs=arr(r.passos).map(t=>txt(t).trim().slice(0,120)).filter(Boolean).slice(0,8).map(t=>({t,f:false}));if(!edSubs.length)throw new Error(IAERRO);renderSubs()}catch(e){toast('IA: '+e.message)}$('tdIA').textContent='Quebrar em passos com IA'};
+$('tdNo').onclick=()=>fecharDlg('tdlg');
 $('tdOk').onclick=()=>{const tit=$('tdTit').value.trim();if(!tit){toast('Dê um título à tarefa');return}
-  const d={titulo:tit,notas:$('tdNotas').value.trim(),lista:$('tdLista').value,prazo:$('tdPrazo').value,prioridade:$('tdPri').value,recorrencia:$('tdRec').value,sub:edSubs.filter(s=>s.t.trim())};
+  const d={titulo:tit,notas:$('tdNotas').value.trim(),lista:$('tdLista').value,prazo:$('tdPrazo').value,prioridade:$('tdPri').value,recorrencia:$('tdRec').value,sub:edSubs.filter(s=>s.t.trim())};d.diaMes=d.recorrencia==='mensal'&&d.prazo?parte(d.prazo)[2]:undefined;
   if(edId)Object.assign(S.tarefas.find(x=>x.id===edId),d);else S.tarefas.push({id:uid(),feito:false,feitoEm:'',...d});
-  $('tdlg').hidden=true;$('qTit').value='';delete S.exemplo;persist()};
-$('tdDel').onclick=()=>{const u=snap();S.tarefas=S.tarefas.filter(x=>x.id!==edId);$('tdlg').hidden=true;toast('Tarefa excluída',u);persist()};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('tdlg').hidden=true;$('dlg').hidden=true}});
+  fecharDlg('tdlg');$('qTit').value='';delete S.exemplo;persist()};
+$('tdDel').onclick=()=>{const u=snap();S.tarefas=S.tarefas.filter(x=>x.id!==edId);fecharDlg('tdlg');toast('Tarefa excluída',u);persist()};
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('dlg').hidden){$('dNo').click();return}if(!$('pwDlg').hidden&&!$('pwNo').hidden){$('pwNo').click();return}fecharDlg('tdlg')});
 
 /* ---------- ações gerais ---------- */
 document.body.addEventListener('click',e=>{
@@ -384,6 +484,8 @@ document.body.addEventListener('click',e=>{
   if(a==='delM'){S.metas=S.metas.filter(x=>x.id!==id);toast('Meta removida',u)}
   if(a==='addM'){const m=S.metas.find(x=>x.id===id),inp=b.closest('.c').querySelector('input'),v=num(inp.value);if(!v)return;m.atual=Math.max(0,m.atual+v)}
   if(a==='delC'){S.config.categorias=S.config.categorias.filter(c=>c!==id)}
+  if(a==='pauF'){const f=S.fixas.find(x=>x.id===id);if(f){f.ativa=!f.ativa;if(f.ativa){const ant=addM(hoje().slice(0,7)+'-01',-1).slice(0,7);if(!f.gerado||f.gerado<ant)f.gerado=ant;gerarFixas()}toast(f.ativa?'Fixa retomada':'Fixa pausada: não entra nos próximos meses')}}
+  if(a==='delF'){S.fixas=S.fixas.filter(x=>x.id!==id);toast('Fixa removida (os lançamentos já feitos continuam)',u)}
   if(a==='delR'){S.config.regras.splice(+id,1)}
   persist();
 });
@@ -452,12 +554,15 @@ function renderV(){
   $('gArc').setAttribute('stroke-dasharray',Math.min(100,p).toFixed(1)+' 100');$('gArc').setAttribute('stroke',p>90?'#e5484d':AC());
   $('gHint').textContent=rec?(rec-des>=0?'Sobraram '+fmt(rec-des)+' este mês':'Gastou '+fmt(des-rec)+' a mais que a renda'):'Sem receitas lançadas neste mês';
   serie=[];for(let k=5;k>=0;k--){const d=new Date(y,m-1-k,1),key=mesDe(d.getFullYear(),d.getMonth()+1),X=S.lancamentos.filter(l=>l.data.startsWith(key));serie.push({l:MESES[d.getMonth()],r:soma(X,'receita'),d:soma(X,'despesa')})}
+  area.setAttribute('aria-label','Receitas e despesas dos últimos 6 meses: '+serie.map(s=>`${s.l}: receitas ${fmt(s.r)}, despesas ${fmt(s.d)}`).join('; '));
   drawArea();
   const R=[...S.lancamentos].sort((a,b)=>b.data.localeCompare(a.data)).slice(0,5);
   $('recent').innerHTML=R.length?R.map(l=>`<div class="tx">${av(l.categoria)}<div><b>${esc(l.descricao)}</b><small>${esc(l.categoria)} · ${esc(dBr(l.data))}</small></div><b class="num ${l.tipo==='receita'?'pos':''}">${l.tipo==='receita'?'+':'−'} ${esc(fmt(l.valor))}</b></div>`).join(''):'<div class="empty">Nenhum lançamento ainda.</div>';
   const by={};L.filter(l=>l.tipo==='despesa').forEach(l=>by[l.categoria]=(by[l.categoria]||0)+l.valor);
-  const ord=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,5);
-  $('cats').innerHTML=ord.length?ord.map(([c,v])=>`<div class="cat"><span>${esc(c)}</span><b class="num">${esc(fmt(v))}</b><div class="bar"><b style="width:${des?v/des*100:0}%;background:${corCat(c)}"></b></div></div>`).join(''):'<div class="empty" style="padding:10px 0">Sem despesas neste mês.</div>';
+  const O=S.config.orcamentos,nc=[...new Set([...Object.keys(by),...Object.keys(O).filter(c=>S.config.categorias.includes(c))])];
+  const ord=nc.map(c=>[c,by[c]||0]).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  $('cats').innerHTML=ord.length?ord.map(([c,v])=>{const lim=O[c],over=lim&&v>lim,w=lim?Math.min(100,v/lim*100):(des?v/des*100:0);
+    return`<div class="cat ${over?'over':''}"><span>${esc(c)}</span><b class="num">${esc(fmt(v))}</b><div class="bar"><b style="width:${w.toFixed(1)}%;background:${over?'var(--out)':corCat(c)}"></b></div>${lim?`<small>${over?'Passou '+esc(fmt(v-lim))+' do limite de '+esc(fmt(lim)):(v/lim*100).toFixed(0)+'% do limite de '+esc(fmt(lim))}</small>`:''}</div>`}).join(''):'<div class="empty" style="padding:10px 0">Sem despesas neste mês.</div>';
   $('mPrev').innerHTML=S.metas.slice(0,3).map(g=>{const pp=Math.min(100,g.alvo?g.atual/g.alvo*100:0);return`<div class="cat"><span>${esc(g.nome)}</span><b class="num">${pp.toFixed(0)}%</b><div class="bar"><b style="width:${pp}%;background:${AC()}"></b></div></div>`}).join('')||'<small style="color:var(--mut)">Nenhuma meta criada.</small>';
   const T=hoje(),HD=doDia(T),ok=HD.filter(h=>h.feitos.includes(T)).length;
   $('oRing').innerHTML=HD.length?`${ring(ok/HD.length*100,64)}<div><b>${ok} de ${HD.length} hábitos</b><div style="color:var(--mut);font-size:13px">${ok===HD.length?'Rotina completa hoje.':'Continue, falta pouco.'}</div></div>`:'';
@@ -468,7 +573,9 @@ function renderV(){
 function renderL(){
   const q=$('q').value.toLowerCase(),fm=$('fMes').value,fc=$('fCat').value;
   const L=S.lancamentos.filter(l=>(!q||l.descricao.toLowerCase().includes(q))&&(!fm||l.data.startsWith(fm))&&(!fc||l.categoria===fc)).sort((a,b)=>b.data.localeCompare(a.data));
-  $('tL').innerHTML=L.map(l=>`<tr><td><b>${esc(l.descricao)}</b></td><td>${tag(l.categoria)}</td><td class="num">${esc(dBr(l.data))}</td><td class="r num ${l.tipo==='receita'?'pos':'neg'}"><b>${l.tipo==='receita'?'+':'−'} ${esc(fmt(l.valor))}</b></td><td class="r" style="white-space:nowrap"><button class="x" data-a="edL" data-id="${esc(l.id)}">Editar</button> <button class="x" data-a="delL" data-id="${esc(l.id)}">Remover</button></td></tr>`).join('');
+  /* Só as primeiras linhas vão para a tela (o WebKitGTK sofre com 20 mil linhas); "Mostrar mais" carrega de 100 em 100. */
+  $('lMais').hidden=L.length<=limL;$('lMais').textContent=`Mostrar mais (${L.length-limL} restantes)`;
+  $('tL').innerHTML=L.slice(0,limL).map(l=>`<tr><td><b>${esc(l.descricao)}</b>${l.fixa?'<span class="fixa">↻ fixa</span>':''}</td><td>${tag(l.categoria)}</td><td class="num">${esc(dBr(l.data))}</td><td class="r num ${l.tipo==='receita'?'pos':'neg'}"><b>${l.tipo==='receita'?'+':'−'} ${esc(fmt(l.valor))}</b></td><td class="r" style="white-space:nowrap"><button class="x" data-a="edL" data-id="${esc(l.id)}">Editar</button> <button class="x" data-a="delL" data-id="${esc(l.id)}">Remover</button></td></tr>`).join('');
   $('eL').hidden=L.length>0;
 }
 function renderR(){
@@ -480,7 +587,7 @@ function renderR(){
   const dias7=[...Array(7)].map((_,i)=>addD(T,i-6));
   $('hList').innerHTML=S.rotina.map(h=>{const sq=sequencia(h),feitos30=[...Array(30)].map((_,i)=>addD(T,-i)).filter(d=>h.dias.includes(dow(d))),tx=feitos30.length?feitos30.filter(d=>h.feitos.includes(d)).length/feitos30.length*100:0;
     return`<div class="hrow"><div><b>${esc(h.nome)}</b><small>${PER[h.periodo]} · ${h.dias.length===7?'todo dia':h.dias.map(x=>DN[x]).join(', ')}</small></div>
-    <div class="week">${dias7.map(d=>`<button class="dd ${h.feitos.includes(d)?'on':''} ${h.dias.includes(dow(d))?'':'off'} ${d===T?'today':''}" data-a="togH" data-id="${esc(h.id)}" data-d="${d}" aria-label="${DNL[dow(d)]} ${dBr(d)}">${DL[dow(d)]}<br>${parte(d)[2]}</button>`).join('')}</div>
+    <div class="week">${dias7.map(d=>`<button class="dd ${h.feitos.includes(d)?'on':''} ${h.dias.includes(dow(d))?'':'off'} ${d===T?'today':''}" data-a="togH" data-id="${esc(h.id)}" data-d="${d}" aria-pressed="${h.feitos.includes(d)}" aria-label="${esc(h.nome)}: ${DNL[dow(d)]} ${dBr(d)}">${DL[dow(d)]}<br>${parte(d)[2]}</button>`).join('')}</div>
     <div class="streak">${sq} <small>${sq===1?'dia seguido':'dias seguidos'}</small></div><div class="num" style="color:var(--mut);font-size:13px">${tx.toFixed(0)}% em 30 dias</div>
     <button class="x" data-a="delH" data-id="${esc(h.id)}">Remover</button></div>`}).join('');
   $('eH').hidden=S.rotina.length>0;
@@ -492,7 +599,9 @@ function render(){
   const ms=[...new Set(S.lancamentos.map(l=>l.data.slice(0,7)))].sort().reverse(),fm=$('fMes').value,fc=$('fCat').value;
   $('fMes').innerHTML=opts(ms,fm,'Todos os meses');[...$('fMes').options].forEach(o=>{if(o.value)o.textContent=nomeMes(o.value)});
   $('fCat').innerHTML=opts(cats,fc,'Todas as categorias');
-  renderV();renderL();renderR();renderT();cabecalho(vista);
+  $('fxCat').innerHTML=opts(cats,$('fxCat').value,'Automática');
+  if(!$('orcList').contains(document.activeElement))$('orcList').innerHTML=catsDespesa().map(c=>`<label>${esc(c)}<input inputmode="decimal" data-orc="${esc(c)}" value="${S.config.orcamentos[c]?esc(String(S.config.orcamentos[c]).replace('.',',')):''}" placeholder="sem limite" aria-label="Orçamento mensal de ${esc(c)}"></label>`).join('');
+  renderV();renderL();renderF();renderR();renderT();renderSenha();cabecalho(vista);
   $('mList').innerHTML=S.metas.map(g=>{const p=Math.min(100,g.alvo?g.atual/g.alvo*100:0);return`<div class="c"><div class="rowring">${ring(p)}<div><h3>${esc(g.nome)}</h3><div style="color:var(--mut);font-size:14px;font-variant-numeric:tabular-nums">${esc(fmt(g.atual))} de ${esc(fmt(g.alvo))}</div><div class="num" style="font-size:13px;color:var(--vt)">Faltam ${esc(fmt(Math.max(0,g.alvo-g.atual)))}</div></div></div><div class="btns"><input inputmode="decimal" placeholder="Valor (− para tirar)" style="flex:1 1 140px;width:auto" aria-label="Valor"><button data-a="addM" data-id="${esc(g.id)}">Somar</button><button class="x" data-a="delM" data-id="${esc(g.id)}" style="min-height:44px">Remover</button></div></div>`}).join('');
   $('eM').hidden=S.metas.length>0;
   $('cNome').value=S.config.nome;$('cMoeda').value=S.config.moeda;
@@ -504,36 +613,92 @@ function render(){
 }
 function rota(){const h=(location.hash||'#visao').slice(1);vista=TIT.hasOwnProperty(h)?h:'visao';
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+vista));
-  document.querySelectorAll('.side a').forEach(a=>a.classList.toggle('on',a.hash==='#'+vista));
+  document.querySelectorAll('.side a').forEach(a=>{const on=a.hash==='#'+vista;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   cabecalho(vista);if(vista==='visao')drawArea();window.scrollTo(0,0)}
-/* ---------- app instalado: carregar, backups, alteração externa ---------- */
+/* ---------- app instalado: carregar, senha, backups, alteração externa ---------- */
+const falhaTexto=e=>String(e&&e.message||e);
+/* Pede a senha até acertar (ou a pessoa escolher outro arquivo). Devolve o resultado de A.desbloquear ou null. */
+async function desbloquearArquivo(caminho){
+  bloqueado=true;status('Protegido por senha','Digite a senha para abrir '+nomeArq(caminho),false);render();
+  let erro='';
+  for(;;){const s=await pedirSenha({titulo:'Arquivo protegido',msg:nomeArq(caminho)+' está protegido por senha.',outro:true,erro});
+    if(s===null)return null;
+    try{const r=await A.desbloquear(s);fecharDlg('pwDlg');return r}
+    catch(e){const t=falhaTexto(e);erro=t.includes('SENHA_ERRADA')?'Senha incorreta. Tente de novo.':t}}
+}
 async function carregarDoArquivo(){
   let r;try{r=await A.carregar()}catch(e){status('Erro ao ler','Não consegui ler o arquivo de dados: '+e,false);toast('Não consegui ler o arquivo de dados: '+e);return}
-  if(r.conteudo===null){S=exemplo();bloqueado=false;status('Salvo no computador',nomeArq(r.caminho)+' · salvamento automático',true);render();return}
-  try{const info={};S=valida(JSON.parse(r.conteudo),info);bloqueado=false;status('Salvo no computador',nomeArq(r.caminho)+' · salvamento automático',true);render();
+  if(r.bloqueado){r=await desbloquearArquivo(r.caminho);if(!r)return}
+  protegido=!!r.protegido;
+  const pronto=()=>status('Salvo no computador',nomeArq(r.caminho)+(protegido?' · protegido por senha':' · salvamento automático'),true);
+  if(r.conteudo===null){S=exemplo();bloqueado=false;pronto();render();return}
+  try{const info={};S=valida(JSON.parse(r.conteudo),info);bloqueado=false;pronto();render();aplicarFixas();
     if(info.descartados)toast(info.descartados+' item(ns) inválido(s) do arquivo foram ignorados')}
   catch(e){
     /* Arquivo danificado: não grava nada por cima. Oferece o backup mais recente. */
+    registrar('erro','arquivo de dados danificado: '+e.message);
     bloqueado=true;status('Arquivo danificado','Nada será gravado até você restaurar um backup.',false);render();
     const B=await A.listarBackups().catch(()=>[]);
     if(B.length&&await confirma('O arquivo de dados está danificado ('+e.message+'). Restaurar o backup mais recente ('+B[0]+')? O arquivo danificado é guardado ao lado, com outro nome.')){await restaurarBackup(B[0])}
   }
 }
+/* Backup protegido com uma senha antiga: pede essa senha. */
+async function lerBackupComSenha(nome){
+  try{return await A.lerBackup(nome)}catch(e){if(!falhaTexto(e).includes('BACKUP_PROTEGIDO'))throw e}
+  let erro='';
+  for(;;){const s=await pedirSenha({titulo:'Backup protegido',msg:'O backup '+nome+' foi protegido com outra senha. Digite a senha usada naquela época.',cancelar:true,botao:'Abrir backup',erro});
+    if(s===null)return null;
+    try{const t=await A.lerBackup(nome,s);fecharDlg('pwDlg');return t}
+    catch(e){const t=falhaTexto(e);erro=t.includes('SENHA_ERRADA')?'Senha incorreta. Tente de novo.':t}}
+}
 async function restaurarBackup(nome){
-  try{const u=bloqueado?null:snap();S=valida(JSON.parse(await A.lerBackup(nome)));delete S.exemplo;bloqueado=false;await persist();toast('Backup '+nome+' restaurado',u)}catch(e){toast('Não consegui restaurar: '+(e.message||e))}
+  try{const t=await lerBackupComSenha(nome);if(t===null)return;const u=bloqueado?null:snap();S=valida(JSON.parse(t));delete S.exemplo;bloqueado=false;await persist();toast('Backup '+nome+' restaurado',u)}catch(e){toast('Não consegui restaurar: '+falhaTexto(e))}
 }
 async function renderBackups(){
   if(!A.tauri)return;const B=await A.listarBackups().catch(()=>[]);
   $('bkSel').innerHTML=B.length?B.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join(''):'<option value="">Nenhum backup ainda</option>';$('bkBtn').disabled=!B.length;
 }
+/* ---------- senha do arquivo ---------- */
+function renderSenha(){
+  if(!A.tauri)return;$('pwBox').hidden=false;
+  $('pwSt').textContent=protegido?'Os dados estão protegidos por senha (AES-256). Ao abrir o app, a senha é pedida.':'Os dados estão abertos: quem tiver acesso ao arquivo consegue ler. Ative uma senha para proteger.';
+  $('pwAtivar').textContent=protegido?'Trocar senha':'Ativar senha';$('pwTirar').hidden=!protegido;
+}
+async function trocarSenha(senha){
+  if(bloqueado){toast('Abra os dados antes de mudar a senha');return false}
+  try{const r=await A.definirSenha(senha,JSON.stringify(S,null,2));protegido=!!r.protegido;status('Salvo no computador',nomeArq(r.caminho)+(protegido?' · protegido por senha':' · salvamento automático'),true);renderSenha();renderBackups();return true}
+  catch(e){const t=falhaTexto(e);if(t.includes('ALTERADO_FORA'))conflito();else toast('Não consegui mudar a senha: '+t);return false}
+}
+$('pwAtivar').onclick=async()=>{const n=$('pwNova').value,c=$('pwConf').value;
+  if(n.length<8){toast('A senha precisa ter pelo menos 8 caracteres');$('pwNova').focus();return}
+  if(n!==c){toast('As duas senhas não são iguais');$('pwConf').focus();return}
+  if(!protegido&&!await confirma('Ativar a senha? Se você esquecer, não há como recuperar os dados. Guarde a senha num lugar seguro.'))return;
+  const era=protegido;if(await trocarSenha(n)){$('pwNova').value=$('pwConf').value='';toast(era?'Senha trocada':'Senha ativada: os dados agora ficam protegidos')}};
+$('pwTirar').onclick=async()=>{if(!await confirma('Tirar a senha? O arquivo volta a ficar legível por qualquer pessoa com acesso a ele.'))return;if(await trocarSenha(null))toast('Senha removida')};
+/* ---------- ajuda, feedback e diagnóstico ---------- */
+$('fbBtn').onclick=async()=>{if(A.tauri){try{await A.abrirFeedback()}catch(e){toast('Abra no navegador: '+FEEDBACK)}}else window.open(FEEDBACK,'_blank','noopener')};
+$('diagBtn').onclick=async()=>{
+  const ver=A.tauri?await A.versao().catch(()=>'?'):'navegador (protótipo)';
+  const reg=A.tauri?await A.lerRegistro().catch(e=>'(não consegui ler o registro: '+e+')'):LOG.join('\n');
+  const t=['Meu Controle — diagnóstico','Gerado em: '+new Date().toISOString(),'Versão: '+ver,'Sistema: '+navigator.userAgent,'Idioma: '+navigator.language,'Tela: '+innerWidth+'x'+innerHeight,
+    `Quantidades: ${S.lancamentos.length} lançamentos, ${S.tarefas.length} tarefas, ${S.rotina.length} hábitos, ${S.metas.length} metas, ${S.fixas.length} fixas`,
+    'Protegido por senha: '+(protegido?'sim':'não'),'IA: '+(IA.prov||'desligada'),'','Registro de erros (só mensagens de erro, sem seus lançamentos):',reg.trim()||'(vazio)',''].join('\n');
+  baixar('meu-controle-diagnostico-'+hoje()+'.txt',t,'text/plain')};
 async function iniciar(){
   window.addEventListener('hashchange',rota);
   if(A.tauri){
     $('bSave').textContent='Salvar como…';$('bkBox').hidden=false;
+    $('iaOnde').textContent='A chave fica no cofre de senhas do sistema (Gerenciador de Credenciais no Windows, chaveiro no Linux), nunca no arquivo de dados.';
     $('bkBtn').onclick=async()=>{const n=$('bkSel').value;if(n&&await confirma('Trocar os dados atuais pelo backup '+n+'? Você pode desfazer logo em seguida.'))restaurarBackup(n)};
-    window.addEventListener('focus',async()=>{if(bloqueado||conflito.aberto)return;try{if(await A.alteradoFora())conflito()}catch(e){}});
+    window.addEventListener('focus',async()=>{if(bloqueado||conflito.aberto)return;try{if(await A.alteradoFora()){conflito();return}}catch(e){}aplicarFixas()});
     window.addEventListener('hashchange',()=>{if(vista==='config')renderBackups()});
+    A.versao().then(v=>$('versao').textContent='Versão '+v).catch(()=>{});
+    await migrarChaveIA();
     await carregarDoArquivo();
+  }else{
+    $('versao').textContent='Versão de navegador (protótipo). Para senha no arquivo e backups automáticos, use o app instalado.';
+    window.addEventListener('focus',aplicarFixas);
+    aplicarFixas();
   }
   rota();render();renderIA();renderBackups();
 }

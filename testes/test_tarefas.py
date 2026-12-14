@@ -51,6 +51,20 @@ def test_recorrencia_mensal_nao_estoura_o_mes(app):
     assert [x for x in app.S()["tarefas"] if not x["feito"]][0]["prazo"] == "2027-02-28"
 
 
+def test_recorrencia_mensal_volta_ao_dia_original(app):
+    # 31/01 → 28/02 → 31/03: o dia 31 não se perde depois de fevereiro
+    t = tarefa("Aluguel", prazo="2027-01-31", recorrencia="mensal")
+    app.abrir(estado(tarefas=[t]))
+    app.ir("tarefas")
+    prazos = []
+    for n in (2, 3):
+        aberta = [x for x in app.S()["tarefas"] if not x["feito"]][0]
+        app.page.click(f"#v-tarefas input[data-id='{aberta['id']}']")
+        app.page.wait_for_function(f"JSON.parse(localStorage.getItem('meu-controle.v1')).tarefas.length==={n}")
+        prazos.append([x for x in app.S()["tarefas"] if not x["feito"]][0]["prazo"])
+    assert prazos == ["2027-02-28", "2027-03-31"]
+
+
 def test_editar_tarefa_com_subtarefa(app):
     app.abrir(estado(tarefas=[tarefa("Mudar de casa")]))
     app.ir("tarefas")

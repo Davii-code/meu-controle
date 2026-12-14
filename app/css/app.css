@@ -3,8 +3,10 @@
    PICTURE: card de saldo roxo + anéis de progresso da rotina + listas de tarefas agrupadas por prazo.
    COLOUR and TYPE: cinza #f3f4f8, branco, roxo #6d4aff, verde/vermelho só para entrada/saída/atraso. Plus Jakarta Sans se instalada; senão a fonte do sistema (nada é baixado da internet).
    LAYOUT: sidebar 232px; grade 12 colunas de cards; abaixo de 760px a sidebar vira barra inferior. */
-:root{color-scheme:light dark;--bg:light-dark(#f3f4f8,#0e0e16);--card:light-dark(#fff,#181824);--ink:light-dark(#14141f,#ececf5);--mut:light-dark(#7b7f93,#9a9db3);--line:light-dark(#ebecf2,#262636);--v:#6d4aff;--v2:light-dark(color-mix(in srgb,var(--v) 11%,#fff),color-mix(in srgb,var(--v) 24%,#181824));--vt:light-dark(color-mix(in srgb,var(--v) 85%,#000),color-mix(in srgb,var(--v) 55%,#fff));--in:light-dark(#16a34a,#4ade80);--out:light-dark(#e5484d,#ff7a7f);--warn:light-dark(#d97706,#fbbf24)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* Cores sem light-dark(): o WebKitGTK antigo (Ubuntu 22.04) não entende essa função. */
+:root{color-scheme:light dark;--v:#6d4aff;--bg:#f3f4f8;--card:#fff;--ink:#14141f;--mut:#6b6f84;--line:#ebecf2;--v2:color-mix(in srgb,var(--v) 11%,#fff);--vt:color-mix(in srgb,var(--v) 85%,#000);--in:#15803d;--out:#d92d33;--warn:#b45309}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e0e16;--card:#181824;--ink:#ececf5;--mut:#9a9db3;--line:#262636;--v2:color-mix(in srgb,var(--v) 24%,#181824);--vt:color-mix(in srgb,var(--v) 55%,#fff);--in:#4ade80;--out:#ff7a7f;--warn:#fbbf24}}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark;--bg:#0e0e16;--card:#181824;--ink:#ececf5;--mut:#9a9db3;--line:#262636;--v2:color-mix(in srgb,var(--v) 24%,#181824);--vt:color-mix(in srgb,var(--v) 55%,#fff);--in:#4ade80;--out:#ff7a7f;--warn:#fbbf24}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Plus Jakarta Sans","Segoe UI Variable Text","Segoe UI",system-ui,Ubuntu,Cantarell,"Noto Sans","Helvetica Neue",Arial,sans-serif;overflow-x:clip}
@@ -92,8 +94,8 @@ td.r,th.r{text-align:right}
 .tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12.5px;font-weight:600;white-space:nowrap}
 .x{min-height:36px;padding:0 12px;font-size:13px;border-radius:10px}
 .tools{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 6px}.tools input,.tools select{width:auto;flex:1 1 180px}
-.form.f4{grid-template-columns:minmax(0,2fr) 11em 11em auto}.form.fH{grid-template-columns:minmax(0,2fr) 10em auto auto}
-@media(max-width:1000px){.form,.form.f4,.form.fH{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.form .w,.form.fH .dl{grid-column:1/-1}}
+.form.fx{grid-template-columns:9em minmax(0,2fr) minmax(0,1fr) 5.5em 8em auto;margin-bottom:8px}.form.f4{grid-template-columns:minmax(0,2fr) 11em 11em auto}.form.fH{grid-template-columns:minmax(0,2fr) 10em auto auto}
+@media(max-width:1000px){.form,.form.f4,.form.fH,.form.fx{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.form .w,.form.fH .dl{grid-column:1/-1}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);white-space:normal}.stack td:empty{display:none}}
 .goals{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px;margin-top:18px}
 .btns{display:flex;flex-wrap:wrap;gap:8px}
@@ -193,3 +195,20 @@ pre{background:var(--bg);border-radius:12px;padding:14px;font-size:12.5px;max-he
 .sub input[type=text]{min-height:38px}
 @media(max-width:760px){.toast{bottom:84px}}
 @media(max-width:480px){.two{grid-template-columns:1fr}}
+
+/* acessibilidade, fixas, orçamento, senha */
+.skip{position:absolute;left:12px;top:-60px;z-index:30;background:var(--v);color:#fff;padding:10px 16px;border-radius:12px;font-weight:600;text-decoration:none}
+.skip:focus{top:12px}
+main:focus{outline:none}
+.fxr{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.fxr small{display:block;color:var(--mut)}.fxr.pausada b{opacity:.55}
+.fixa{font-size:12px;color:var(--mut);margin-left:6px;font-weight:500}
+.orc{display:grid;gap:6px}
+.orc label{display:grid;grid-template-columns:minmax(0,1fr) 9em;gap:10px;align-items:center;font-size:14px}
+.orc input{min-height:38px}
+.cat.over b.num,.cat.over small{color:var(--out)}
+.cat small{grid-column:1/-1;margin-top:-2px;font-size:12px;color:var(--mut)}
+.erro{color:var(--out);font-size:14px;margin:8px 0 0}
+#pwF{background:var(--card);border-radius:20px;padding:22px;max-width:440px;width:100%}
+#pwF h3{margin:0}
+@media(max-width:560px){.fxr{grid-template-columns:minmax(0,1fr) auto}}

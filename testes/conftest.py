@@ -175,10 +175,28 @@ MOCK_TAURI = r"""
     arquivo: 'C:/Users/teste/AppData/Roaming/MeuControle/dados.json',
     disco: {}, mtime: {}, conhecido: undefined, backups: {}, escolher: null,
     atraso: 0, emAndamento: 0, maxSimultaneas: 0, chamadas: [],
+    senha: null, desbloqueado: false, chaves: {}, iaPedidos: [], iaResposta: '{"resposta":"Ok.","acoes":[]}', iaErro: null,
+    registro: [], feedback: 0,
   }, JSON.parse(%s));
+  const protegido = () => !!M.senha;
   const espera = ms => new Promise(r => setTimeout(r, ms));
   const cmds = {
-    carregar() { M.conhecido = M.mtime[M.arquivo]; return { conteudo: M.disco[M.arquivo] ?? null, caminho: M.arquivo }; },
+    carregar() {
+      M.conhecido = M.mtime[M.arquivo];
+      if (protegido() && !M.desbloqueado) return { conteudo: null, caminho: M.arquivo, bloqueado: true, protegido: true };
+      return { conteudo: M.disco[M.arquivo] ?? null, caminho: M.arquivo, bloqueado: false, protegido: protegido() };
+    },
+    desbloquear({ senha }) {
+      if (senha !== M.senha) throw 'SENHA_ERRADA';
+      M.desbloqueado = true; M.conhecido = M.mtime[M.arquivo];
+      return { conteudo: M.disco[M.arquivo], caminho: M.arquivo, bloqueado: false, protegido: true };
+    },
+    definir_senha({ senha, conteudo }) {
+      JSON.parse(conteudo);
+      M.senha = senha; M.desbloqueado = !!senha;
+      M.disco[M.arquivo] = conteudo; M.mtime[M.arquivo] = (M.mtime[M.arquivo] || 0) + 1; M.conhecido = M.mtime[M.arquivo];
+      return { caminho: M.arquivo, protegido: protegido() };
+    },
     async salvar({ conteudo, forcar }) {
       M.emAndamento++; M.maxSimultaneas = Math.max(M.maxSimultaneas, M.emAndamento);
       try {
@@ -186,7 +204,7 @@ MOCK_TAURI = r"""
         JSON.parse(conteudo);
         if (M.arquivo in M.disco && !forcar && M.mtime[M.arquivo] !== M.conhecido) throw 'ALTERADO_FORA';
         M.disco[M.arquivo] = conteudo; M.mtime[M.arquivo] = (M.mtime[M.arquivo] || 0) + 1; M.conhecido = M.mtime[M.arquivo];
-        return { caminho: M.arquivo };
+        return { caminho: M.arquivo, protegido: protegido() };
       } finally { M.emAndamento--; }
     },
     alterado_fora() { return M.arquivo in M.disco && M.mtime[M.arquivo] !== M.conhecido; },
@@ -196,7 +214,24 @@ MOCK_TAURI = r"""
     mover_para({ caminho, conteudo }) { M.disco[caminho] = conteudo; M.mtime[caminho] = 1; M.arquivo = caminho; M.conhecido = 1; return { caminho }; },
     gravar_texto({ caminho, conteudo }) { M.disco[caminho] = conteudo; return null; },
     listar_backups() { return Object.keys(M.backups).sort().reverse(); },
-    ler_backup({ nome }) { return M.backups[nome]; },
+    ler_backup({ nome, senha }) {
+      const b = M.backups[nome];
+      if (M.backupSenha && M.backupSenha[nome]) { if (senha === M.backupSenha[nome]) return b; throw senha ? 'SENHA_ERRADA' : 'BACKUP_PROTEGIDO'; }
+      return b;
+    },
+    ia_salvar_chave({ prov, chave }) { M.chaves[prov] = chave; return null; },
+    ia_tem_chave({ prov }) { return !!M.chaves[prov]; },
+    ia_apagar_chave({ prov }) { delete M.chaves[prov]; return null; },
+    ia_chamar(a) {
+      M.iaPedidos.push(a);
+      if (a.prov !== 'ollama' && !M.chaves[a.prov]) throw 'SEM_CHAVE';
+      if (M.iaErro) throw M.iaErro;
+      return M.iaResposta;
+    },
+    registrar({ nivel, mensagem }) { M.registro.push(`[${nivel}] ${mensagem}`); return null; },
+    ler_registro() { return M.registro.join('\n'); },
+    versao() { return '0.9.0'; },
+    abrir_feedback() { M.feedback++; return null; },
   };
   window.__TAURI__ = { core: { invoke: async (cmd, args) => { M.chamadas.push(cmd); return cmds[cmd](args || {}); } } };
 })();
