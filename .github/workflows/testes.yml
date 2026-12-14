@@ -53,6 +53,8 @@ jobs:
         if: failure()
         shell: bash
         run: |
-          grep -E -A8 '^error|panicked|FAILED|^---- ' cargo.log | head -120 > resumo.txt || true
-          msg=$(sed -e 's/%/%25/g' -e 's/\r//g' resumo.txt | awk 'BEGIN{ORS="%0A"}{print}')
-          echo "::error title=cargo test::${msg}"
+          grep -E -A8 '^error|panicked|FAILED|^---- ' cargo.log | head -150 > resumo.txt || true
+          { echo '```'; cat resumo.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          grep -E -A1 '^error' cargo.log | grep -vE '^--$' | paste -d ' ' - - | head -10 | while IFS= read -r l; do
+            echo "::error title=cargo::$(echo "$l" | tr -d '\r' | sed 's/::/: :/g')"
+          done
