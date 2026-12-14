@@ -29,6 +29,13 @@ pub struct Chave {
     p: u32,
 }
 
+/// Nunca mostra a chave: só os parâmetros (útil em mensagens de teste e erro).
+impl std::fmt::Debug for Chave {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Chave {{ m: {}, t: {}, p: {}, .. }}", self.m, self.t, self.p)
+    }
+}
+
 fn aleatorio<const N: usize>() -> Result<[u8; N], String> {
     let mut b = [0u8; N];
     getrandom::getrandom(&mut b).map_err(|e| format!("sem fonte de números aleatórios: {e}"))?;
