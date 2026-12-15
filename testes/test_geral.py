@@ -3,7 +3,7 @@ import time
 
 from conftest import estado, lanc
 
-VISTAS = ["visao", "lancamentos", "metas", "rotina", "tarefas", "assistente", "config"]
+VISTAS = ["visao", "lancamentos", "orcamento", "metas", "rotina", "tarefas", "assistente", "config"]
 
 
 def test_sem_ia_avisa_e_nao_quebra(app):

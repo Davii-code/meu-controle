@@ -352,7 +352,7 @@ $('fR').onsubmit=e=>{e.preventDefault();S.config.regras.push({p:$('rP').value.tr
 /* ---------- lançamentos e metas ---------- */
 $('lData').value=hoje();
 $('fL').onsubmit=async e=>{e.preventDefault();const v=num($('lVal').value);if(v<=0){toast('Informe um valor maior que zero');return}
-  if(editL){const l=S.lancamentos.find(x=>x.id===editL);if(l){const c=$('lCat').value;Object.assign(l,{data:$('lData').value,descricao:$('lDesc').value.trim(),categoria:c||regra($('lDesc').value)||l.categoria,tipo:document.querySelector('[name=tipo]:checked').value,valor:v})}sairEdicao();toast('Lançamento atualizado');persist();return}
+  if(editL){const l=S.lancamentos.find(x=>x.id===editL);if(!l){sairEdicao();toast('Esse lançamento não existe mais');return}{const c=$('lCat').value;Object.assign(l,{data:$('lData').value,descricao:$('lDesc').value.trim(),categoria:c||regra($('lDesc').value)||l.categoria,tipo:document.querySelector('[name=tipo]:checked').value,valor:v})}sairEdicao();toast('Lançamento atualizado');persist();return}
   const desc=$('lDesc').value.trim();let cat=$('lCat').value,via='';
   if(!cat){cat=regra(desc);via=cat?'pela regra':''}
   const l={id:uid(),data:$('lData').value,descricao:desc,categoria:cat||'Outros',tipo:document.querySelector('[name=tipo]:checked').value,valor:v};
@@ -361,15 +361,52 @@ $('fL').onsubmit=async e=>{e.preventDefault();const v=num($('lVal').value);if(v<
     try{const r=(await chamarIA('Responda só com o nome exato de uma destas categorias: '+S.config.categorias.join(', '),desc)).trim();const k=S.config.categorias.find(c=>r.toLowerCase().includes(c.toLowerCase()));if(k){l.categoria=k;toast('IA categorizou como '+k);persist()}}catch(err){toast('IA indisponível: ficou em Outros')}
   }else{toast((via?'Adicionado em '+l.categoria+' '+via:'Lançamento adicionado')+avisoOrc(l));persist()}
 };
-function sairEdicao(){editL=null;$('lBtn').textContent='Adicionar';$('lCancel').hidden=true;$('lDesc').value='';$('lVal').value='';$('lData').value=hoje()}
+function sairEdicao(){editL=null;$('lBtn').textContent='Adicionar';$('lCancel').hidden=true;$('lDesc').value='';$('lVal').value='';$('lData').value=hoje();$('lCat').value='';document.querySelector('[name=tipo][value=despesa]').checked=true;$('lTit').textContent='Novo lançamento'}
 $('lCancel').onclick=sairEdicao;
-function editarL(id){const l=S.lancamentos.find(x=>x.id===id);if(!l)return;editL=id;$('lDesc').value=l.descricao;$('lVal').value=l.valor.toFixed(2).replace('.',',');$('lData').value=l.data;$('lCat').value=l.categoria;document.querySelector(`[name=tipo][value=${l.tipo}]`).checked=true;$('lBtn').textContent='Salvar';$('lCancel').hidden=false;$('fL').scrollIntoView({block:'center'});$('lDesc').focus()}
-$('fM').onsubmit=e=>{e.preventDefault();S.metas.push({id:uid(),nome:$('mNome').value.trim(),alvo:num($('mAlvo').value),atual:num($('mAtual').value)});$('mNome').value=$('mAlvo').value=$('mAtual').value='';persist()};
+function editarL(id){const l=S.lancamentos.find(x=>x.id===id);if(!l)return;editL=id;$('lDesc').value=l.descricao;$('lVal').value=l.valor.toFixed(2).replace('.',',');$('lData').value=l.data;$('lCat').value=l.categoria;document.querySelector(`[name=tipo][value=${l.tipo}]`).checked=true;$('lBtn').textContent='Salvar';$('lTit').textContent='Editando lançamento';$('lCancel').hidden=false;$('fL').scrollIntoView({block:'center'});$('lDesc').focus()}
+$('fM').onsubmit=e=>{e.preventDefault();if(!(num($('mAlvo').value)>0)){toast('Informe um valor alvo maior que zero');return}S.metas.push({id:uid(),nome:$('mNome').value.trim(),alvo:num($('mAlvo').value),atual:num($('mAtual').value)});$('mNome').value=$('mAlvo').value=$('mAtual').value='';persist()};
 $('fC').onsubmit=e=>{e.preventDefault();const c=$('cNova').value.trim();if(c&&!S.config.categorias.includes(c))S.config.categorias.push(c);$('cNova').value='';persist()};
 $('cNome').onchange=e=>{S.config.nome=e.target.value.trim();persist()};
 $('cMoeda').onchange=e=>{S.config.moeda=e.target.value;persist()};
-$('mes').onchange=e=>{mesSel=e.target.value||hoje().slice(0,7);render()};
-['q','fMes','fCat'].forEach(i=>$(i).addEventListener('input',()=>{limL=100;renderL()}));
+const mudaMes=n=>{mesSel=addM(mesSel+'-01',n).slice(0,7);render()};
+$('mAnt').onclick=()=>mudaMes(-1);$('mProx').onclick=()=>mudaMes(1);
+
+/* ---------- filtros dos lançamentos ---------- */
+const semAcento=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const PERIODOS=[['@mes','Este mês'],['@ant','Mês passado'],['@prox','Próximo mês'],['@3m','Últimos 3 meses'],['@ano','Este ano'],['@datas','Escolher datas…']];
+/* Período escolhido → [de, até] (datas ISO, inclusive); '' = sem limite. */
+function intervalo(v){
+  const ini=hoje().slice(0,7)+'-01',mes=d=>[d,addD(addM(d,1),-1)];
+  if(v==='@mes')return mes(ini);if(v==='@ant')return mes(addM(ini,-1));if(v==='@prox')return mes(addM(ini,1));
+  if(v==='@3m')return[addM(ini,-2),mes(ini)[1]];if(v==='@ano')return[ini.slice(0,4)+'-01-01',ini.slice(0,4)+'-12-31'];
+  if(v==='@datas'){const a=$('fDe').value,b=$('fAte').value;return a&&b&&a>b?[b,a]:[a,b]}
+  return v?mes(v+'-01'):['','']}
+const valorOuNulo=id=>$(id).value.trim()?Math.abs(num($(id).value)):null;
+function filtros(){const[de,ate]=intervalo($('fMes').value);let min=valorOuNulo('fMin'),max=valorOuNulo('fMax');if(min!==null&&max!==null&&min>max)[min,max]=[max,min];
+  return{q:semAcento($('q').value.trim()),tipo:document.querySelector('[name=fTipo]:checked').value,cat:$('fCat').value,ori:$('fOri').value,per:$('fMes').value,de,ate,min,max}}
+function filtrar(F){const T=hoje();
+  return S.lancamentos.filter(l=>(!F.tipo||l.tipo===F.tipo)&&(!F.cat||l.categoria===F.cat)&&(!F.de||l.data>=F.de)&&(!F.ate||l.data<=F.ate)&&(F.min===null||l.valor>=F.min)&&(F.max===null||l.valor<=F.max)
+    &&(!F.ori||(F.ori==='fixa'?!!l.fixa:F.ori==='avulso'?!l.fixa:l.data>T))
+    &&(!F.q||semAcento(l.descricao).includes(F.q)||semAcento(l.categoria).includes(F.q)||(/^[\d.,]+$/.test(F.q)&&l.valor.toFixed(2).replace('.',',').startsWith(F.q.replace(/\.(?=\d{3}(\D|$))/g,'').replace('.',',')))))}
+const ORDEM={'':(a,b)=>b.data.localeCompare(a.data),antigos:(a,b)=>a.data.localeCompare(b.data),maior:(a,b)=>b.valor-a.valor,menor:(a,b)=>a.valor-b.valor};
+const rotuloPer=F=>F.per==='@datas'?(F.de&&F.ate?`${dBr(F.de)} a ${dBr(F.ate)}`:F.de?'desde '+dBr(F.de):F.ate?'até '+dBr(F.ate):''):(PERIODOS.find(p=>p[0]===F.per)?.[1]||(F.per?nomeMes(F.per):''));
+/* Filtros ligados, para mostrar como etiquetas que saem com um clique. */
+const filtrosAtivos=F=>[['q',F.q&&'“'+$('q').value.trim()+'”'],['fTipo',F.tipo&&(F.tipo==='receita'?'Receitas':'Despesas')],['fMes',rotuloPer(F)],['fCat',F.cat],
+  ['fOri',F.ori&&{fixa:'Só fixas',avulso:'Só avulsos',previsto:'Só previstos'}[F.ori]],['fMin',F.min!==null&&'a partir de '+fmt(F.min)],['fMax',F.max!==null&&'até '+fmt(F.max)]].filter(x=>x[1]);
+function tiraFiltro(k){
+  if(k==='fTipo')document.querySelector('[name=fTipo][value=""]').checked=true;
+  else if(k==='fMin'||k==='fMax'){/* mínimo e máximo podem ter sido digitados trocados */const F=filtros(),fica=k==='fMin'?F.max:F.min;$('fMin').value=$('fMax').value='';if(fica!==null)$(k==='fMin'?'fMax':'fMin').value=fica.toFixed(2).replace('.',',')}
+  else $(k).value='';
+  if(k==='fMes')$('fDe').value=$('fAte').value=''}
+function limpaFiltros(){['q','fTipo','fMes','fCat','fOri'].forEach(tiraFiltro);$('fMin').value=$('fMax').value=''}
+const refiltra=()=>{limL=100;renderL()};
+['q','fMes','fCat','fOrd','fOri','fDe','fAte','fMin','fMax','fTipo'].forEach(i=>$(i).addEventListener('input',refiltra));
+$('fLimpar').onclick=()=>{limpaFiltros();refiltra();$('q').focus()};
+$('fChips').onclick=e=>{const b=e.target.closest('[data-f]');if(b){tiraFiltro(b.dataset.f);refiltra();($('fChips').querySelector('button')||$('q')).focus()}};
+$('eL').onclick=e=>{if(e.target.closest('button')){limpaFiltros();refiltra();$('q').focus()}};
+$('fMaisB').onclick=()=>{const m=$('fMais');m.hidden=!m.hidden;$('fMaisB').setAttribute('aria-expanded',String(!m.hidden))};
+/* Abre os lançamentos já filtrados por categoria e mês (cliques no orçamento). */
+function verLancamentos(cat,mes){limpaFiltros();if(![...$('fMes').options].some(o=>o.value===mes))$('fMes').add(new Option(nomeMes(mes),mes));$('fMes').value=mes;$('fCat').value=cat;refiltra();location.hash='#lancamentos'}
 $('lMais').onclick=()=>{limL+=100;renderL()};
 
 /* ---------- orçamento por categoria ---------- */
@@ -377,8 +414,9 @@ const gastoMes=(c,mes)=>S.lancamentos.filter(x=>x.tipo==='despesa'&&x.categoria=
 function avisoOrc(l){if(l.tipo!=='despesa')return '';const lim=S.config.orcamentos[l.categoria];if(!lim)return '';const tot=gastoMes(l.categoria,l.data.slice(0,7));
   return tot>lim?` · passou do orçamento de ${l.categoria} (${fmt(tot)} de ${fmt(lim)})`:''}
 const catsDespesa=()=>S.config.categorias.filter(c=>{const L=S.lancamentos.filter(l=>l.categoria===c);return !L.length||L.some(l=>l.tipo==='despesa')});
+const defineLimite=(c,v)=>{if(v>0)S.config.orcamentos[c]=v;else delete S.config.orcamentos[c]};
 $('orcList').addEventListener('change',e=>{const c=e.target.dataset.orc;if(c===undefined)return;const v=Math.abs(num(e.target.value));
-  if(v>0)S.config.orcamentos[c]=v;else delete S.config.orcamentos[c];persist()});
+  defineLimite(c,v);persist()});
 
 /* ---------- despesas e receitas fixas ---------- */
 const mesSeg=k=>addM(k+'-01',1).slice(0,7);
@@ -390,14 +428,74 @@ function gerarFixas(){
       S.lancamentos.push({id:uid(),data:d,descricao:f.descricao,categoria:f.categoria,tipo:f.tipo,valor:f.valor,fixa:f.id});f.gerado=m;n++;m=mesSeg(m)}}
   return n}
 function aplicarFixas(){if(bloqueado)return;const n=gerarFixas();if(n){toast(`${n} lançamento${n>1?'s':''} fixo${n>1?'s':''} adicionado${n>1?'s':''}`);persist()}}
+/* Mês/dia em que a fixa entra da próxima vez ('' se pausada). */
+const proxFixa=f=>f.ativa?noDia((f.gerado?mesSeg(f.gerado):f.inicio)+'-01',f.dia):'';
+const emDias=d=>{const[a,b]=[parte(hoje()),parte(d)],n=Math.round((Date.UTC(b[0],b[1]-1,b[2])-Date.UTC(a[0],a[1]-1,a[2]))/864e5);return n<0?`há ${-n} dia${n<-1?'s':''}`:n===0?'hoje':n===1?'amanhã':`em ${n} dias`};
+let editF=null;
+function sairEdicaoF(){editF=null;$('fxDesc').value=$('fxVal').value='';$('fxCat').value='';$('fxTipo').value='despesa';$('fxDia').value='5';$('fxIni').value=hoje().slice(0,7);$('fxIniL').hidden=false;$('fxBtn').textContent='Adicionar fixa';$('fxCancel').hidden=true}
+$('fxCancel').onclick=sairEdicaoF;
+function editarF(id){const f=S.fixas.find(x=>x.id===id);if(!f)return;editF=id;opcoesInicio(f.inicio);
+  $('fxTipo').value=f.tipo;$('fxDesc').value=f.descricao;$('fxCat').value=f.categoria;$('fxDia').value=f.dia;$('fxVal').value=f.valor.toFixed(2).replace('.',',');$('fxIni').value=f.inicio;
+  $('fxIniL').hidden=!!f.gerado;$('fxBtn').textContent='Salvar';$('fxCancel').hidden=false;$('fF').scrollIntoView({block:'center'});$('fxDesc').focus()}
+function opcoesInicio(extra){const at=hoje().slice(0,7),L=[...Array(13)].map((_,i)=>addM(at+'-01',i).slice(0,7));if(extra&&!L.includes(extra)){L.push(extra);L.sort()}
+  const atual=$('fxIni').value;$('fxIni').innerHTML=L.map(m=>`<option value="${m}">${nomeMes(m)}</option>`).join('');$('fxIni').value=L.includes(atual)?atual:at}
 $('fF').onsubmit=e=>{e.preventDefault();const v=num($('fxVal').value),dia=parseInt($('fxDia').value,10),desc=$('fxDesc').value.trim();
   if(!(v>0)){toast('Informe um valor maior que zero');return}if(!(dia>=1&&dia<=31)){toast('O dia vai de 1 a 31');return}
-  const f={id:uid(),descricao:desc,categoria:$('fxCat').value||regra(desc)||'Outros',tipo:$('fxTipo').value,valor:v,dia,inicio:hoje().slice(0,7),gerado:'',ativa:true};
+  if(!desc){toast('Informe a descrição');return}
+  if(editF){const f=S.fixas.find(x=>x.id===editF);if(!f){sairEdicaoF();toast('Essa fixa não existe mais');return}
+    const u=snap();Object.assign(f,{descricao:desc,categoria:$('fxCat').value||regra(desc)||f.categoria,tipo:$('fxTipo').value,valor:v,dia});if(!f.gerado)f.inicio=$('fxIni').value||f.inicio;
+    const ja=!!f.gerado;sairEdicaoF();gerarFixas();toast(ja?'Fixa atualizada: vale a partir do próximo lançamento':'Fixa atualizada',u);persist();return}
+  const f={id:uid(),descricao:desc,categoria:$('fxCat').value||regra(desc)||'Outros',tipo:$('fxTipo').value,valor:v,dia,inicio:$('fxIni').value||hoje().slice(0,7),gerado:'',ativa:true};
   S.fixas.push(f);if(!S.config.categorias.includes(f.categoria))S.config.categorias.push(f.categoria);delete S.exemplo;$('fxDesc').value='';$('fxVal').value='';
-  const n=gerarFixas();toast(n?'Fixa cadastrada e já lançada neste mês':`Fixa cadastrada: entra todo dia ${dia}`);persist()};
+  const n=gerarFixas();toast(n?'Fixa cadastrada e já lançada neste mês':`Fixa cadastrada: entra todo dia ${dia}${f.inicio>hoje().slice(0,7)?', a partir de '+nomeMes(f.inicio):''}`);persist()};
 function renderF(){
-  $('fxList').innerHTML=S.fixas.map(f=>`<div class="fxr ${f.ativa?'':'pausada'}"><div><b>${esc(f.descricao)}</b><small>${f.tipo==='receita'?'Receita':'Despesa'} · todo dia ${f.dia} · ${esc(f.categoria)}${f.ativa?'':' · pausada'}</small></div><b class="num ${f.tipo==='receita'?'pos':'neg'}">${f.tipo==='receita'?'+':'−'} ${esc(fmt(f.valor))}</b><button class="x" data-a="pauF" data-id="${esc(f.id)}">${f.ativa?'Pausar':'Retomar'}</button><button class="x" data-a="delF" data-id="${esc(f.id)}" aria-label="Remover fixa ${esc(f.descricao)}">Remover</button></div>`).join('');
+  const at=hoje().slice(0,7),A1=S.fixas.filter(f=>f.ativa),r=soma(A1,'receita'),d=soma(A1,'despesa');
+  $('fxRes').hidden=!A1.length;$('fxRes').innerHTML=`<span>Receitas fixas <b class="num pos">${esc(fmt(r))}</b></span><span>Despesas fixas <b class="num neg">${esc(fmt(d))}</b></span><span>Diferença <b class="num">${esc(fmt(r-d))}</b></span>`;
+  $('fxList').innerHTML=[...S.fixas].sort((a,b)=>a.dia-b.dia||a.descricao.localeCompare(b.descricao)).map(f=>{const p=proxFixa(f);
+    return`<div class="fxr ${f.ativa?'':'pausada'}"><div><b>${esc(f.descricao)}</b><small>${f.tipo==='receita'?'Receita':'Despesa'} · todo dia ${f.dia} · ${esc(f.categoria)}${f.ativa?'':' · pausada'}</small>${p?`<small>${f.gerado===at?'Lançada este mês · próxima':'Próxima'} em ${esc(dBr(p))} (${esc(emDias(p))})</small>`:''}</div><b class="num ${f.tipo==='receita'?'pos':'neg'}">${f.tipo==='receita'?'+':'−'} ${esc(fmt(f.valor))}</b><span class="btns"><button class="x" data-a="edF" data-id="${esc(f.id)}" aria-label="Editar fixa ${esc(f.descricao)}">Editar</button><button class="x" data-a="pauF" data-id="${esc(f.id)}">${f.ativa?'Pausar':'Retomar'}</button></span><button class="x" data-a="delF" data-id="${esc(f.id)}" aria-label="Remover fixa ${esc(f.descricao)}">Remover</button></div>`}).join('');
   $('eF').hidden=S.fixas.length>0}
+
+/* ---------- orçamento do mês e projeção ---------- */
+let oSel='';
+/* Mês aberto no orçamento: o escolhido ou o atual; se o atual está vazio e as fixas só começam depois, o primeiro mês delas. */
+function mesOrc(){if(oSel)return oSel;const at=hoje().slice(0,7);if(!S.fixas.length||S.lancamentos.some(l=>l.data.startsWith(at)))return at;
+  const I=S.fixas.filter(f=>f.ativa).map(f=>proxFixa(f).slice(0,7)).sort();return I.length&&I[0]>at?I[0]:at}
+/* Conta do mês m: lançamentos + fixas que ainda vão entrar + o que resta dos limites (só do mês atual em diante e se houver receita). */
+function previsao(m,L=S.lancamentos.filter(l=>l.data.startsWith(m))){
+  const T=hoje(),at=T.slice(0,7),pend=m<at?[]:S.fixas.filter(f=>f.ativa&&f.inicio<=m&&!(f.gerado&&f.gerado>=m)).map(f=>({...f,data:noDia(m+'-01',f.dia),pend:true}));
+  const X=[...L,...pend],rec=soma(X,'receita'),des=soma(X,'despesa'),cats={};
+  const cat=c=>cats[c]??={gasto:0,prev:0,lim:S.config.orcamentos[c]||0};
+  X.forEach(l=>{if(l.tipo==='despesa')cat(l.categoria)[l.pend||l.data>T?'prev':'gasto']+=l.valor});
+  Object.keys(S.config.orcamentos).filter(c=>S.config.categorias.includes(c)).forEach(cat);
+  const livre=Object.values(cats).reduce((s,c)=>s+Math.max(0,c.lim-c.gasto-c.prev),0),usaLim=m>=at&&rec>0;
+  return{X,rec,des,cats,lim:usaLim?livre:0,semRec:m>=at&&!rec&&livre>0,sobra:rec-des-(usaLim?livre:0),vazio:!X.length}}
+const contaRow=(x,info)=>`<div class="conta"><div><b>${esc(x.descricao)}</b><small>${esc(info)}</small></div><b class="num ${x.tipo==='receita'?'pos':''}">${x.tipo==='receita'?'+':'−'} ${esc(fmt(x.valor))}</b></div>`;
+const sinal=v=>v<-.005?'neg':v>.005?'pos':'';
+function renderO(){
+  const m=mesOrc(),T=hoje(),at=T.slice(0,7),[y,mm]=m.split('-').map(Number),P=previsao(m);
+  $('oMes').textContent=MESESL[mm-1]+' de '+y;$('oHoje').hidden=m===at;
+  const k=(t,v,c='')=>`<div class="c"><small>${t}</small><b class="num ${c}">${esc(fmt(v))}</b></div>`;
+  $('oKpi').innerHTML=k('Receitas',P.rec)+k('Despesas e contas',P.des)+k('Limites ainda a usar',P.lim)+k(m<at?'Sobrou':'Deve sobrar',P.sobra,sinal(P.sobra));
+  $('oHint').textContent=P.vazio?'Nada lançado nem previsto para este mês.':P.semRec?'Sem receita prevista neste mês: os limites ficaram fora da conta.':m<at?'Mês encerrado: só o que foi lançado.':'Conta: receitas − despesas lançadas e previstas − o que ainda resta dos limites.';
+  const C=Object.entries(P.cats).sort((a,b)=>(b[1].lim>0)-(a[1].lim>0)||(b[1].gasto+b[1].prev)-(a[1].gasto+a[1].prev)||a[0].localeCompare(b[0]));
+  $('oCats').innerHTML=C.map(([c,o])=>{const tot=o.gasto+o.prev,over=o.lim>0&&tot>o.lim+.005,base=o.lim>0?Math.max(o.lim,tot):0;
+    return`<div class="orcl ${over?'over':''}"><button type="button" class="link" data-a="verC" data-id="${esc(c)}" title="Ver lançamentos">${esc(c)}</button><span class="num">${esc(fmt(tot))}</span><input inputmode="decimal" data-orc="${esc(c)}" value="${o.lim?esc(o.lim.toFixed(2).replace('.',',')):''}" placeholder="sem limite" aria-label="Limite mensal de ${esc(c)}">${base?`<div class="bar"><b style="width:${(o.gasto/base*100).toFixed(1)}%;background:${over?'var(--out)':corCat(c)}"></b><b class="prev" style="width:${(o.prev/base*100).toFixed(1)}%;background:${over?'var(--out)':corCat(c)}"></b></div>`:''}<small>${o.lim?(over?'Passou '+esc(fmt(tot-o.lim)):'Restam '+esc(fmt(o.lim-tot)))+(o.prev?` · ${esc(fmt(o.prev))} ainda previsto`:''):o.prev?esc(fmt(o.prev))+' ainda previsto':'Já lançado'}</small></div>`}).join('')||'<div class="empty">Nenhum limite nem gasto neste mês.</div>';
+  const soRec=c=>{const f=S.fixas.filter(x=>x.categoria===c);return f.length>0&&f.every(x=>x.tipo==='receita')};/* categoria só de receita não recebe limite */
+  $('oCat').innerHTML=opts(catsDespesa().filter(c=>!S.config.orcamentos[c]&&!soRec(c)),$('oCat').value);$('fO').hidden=!$('oCat').options.length;
+  const CT=P.X.filter(x=>x.pend||x.fixa||x.data>T).sort((a,b)=>a.data.localeCompare(b.data)||b.valor-a.valor);
+  $('oContas').innerHTML=CT.map(x=>contaRow(x,`dia ${+x.data.slice(8)} · ${x.pend||x.data>T?'prevista, '+emDias(x.data):'✓ lançada'}`)).join('')||'<div class="empty">Nenhuma conta neste mês.</div>';
+  const porMes={};S.lancamentos.forEach(l=>{if(l.data.startsWith(y+'-'))(porMes[l.data.slice(0,7)]??=[]).push(l)});
+  let ac=0;$('oAnoT').textContent='Projeção de '+y;
+  $('oAno').innerHTML=[...Array(12)].map((_,i)=>{const q=mesDe(y,i+1),V=previsao(q,porMes[q]||[]);ac+=V.sobra;const c=(t,v,cl='')=>`<td class="r num ${cl}" data-l="${t}">${V.vazio?'—':esc(fmt(v))}</td>`;
+    return`<tr class="${q===m?'on':''}"><td data-l="Mês"><button type="button" class="link" data-a="mesO" data-id="${q}" ${q===m?'aria-current="date"':''}>${MESES[i]}</button></td>${c('Receitas',V.rec)}${c('Despesas',V.des)}${c('Limites a usar',V.lim)}${c('Sobra',V.sobra,sinal(V.sobra))}${c('Acumulado',ac,sinal(ac))}</tr>`}).join('');
+}
+const mudaMesO=n=>{oSel=addM(mesOrc()+'-01',n).slice(0,7);renderO()};
+$('oAnt').onclick=()=>mudaMesO(-1);$('oProx').onclick=()=>mudaMesO(1);$('oHoje').onclick=()=>{oSel=hoje().slice(0,7);renderO()};
+/* Espera o foco ir para o próximo campo antes de redesenhar, para a navegação por Tab não se perder. */
+$('oCats').addEventListener('change',e=>{const c=e.target.dataset.orc;if(c===undefined)return;const v=Math.abs(num(e.target.value));
+  setTimeout(()=>{const at=document.activeElement,k=$('oCats').contains(at)?at.dataset.orc:undefined;defineLimite(c,v);persist();
+    if(k!==undefined)[...$('oCats').querySelectorAll('[data-orc]')].find(x=>x.dataset.orc===k)?.focus()},0)});
+$('fO').onsubmit=e=>{e.preventDefault();const v=num($('oVal').value);if(!(v>0)){toast('Informe um valor maior que zero');return}defineLimite($('oCat').value,v);$('oVal').value='';toast('Limite definido');persist()};
 
 /* ---------- rotina ---------- */
 $('hDias').innerHTML=DL.map((l,i)=>`<label title="${DNL[i]}"><input type="checkbox" value="${i}" checked><span>${l}</span></label>`).join('');
@@ -477,15 +575,18 @@ document.body.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const{a,id}=b.dataset,u=snap();
   if(a==='edT'){abrirTarefa(id);return}
   if(a==='edL'){editarL(id);return}
-  if(a==='delL'){S.lancamentos=S.lancamentos.filter(x=>x.id!==id);toast('Lançamento removido',u)}
+  if(a==='edF'){editarF(id);return}
+  if(a==='verC'){verLancamentos(id,mesOrc());return}
+  if(a==='mesO'){oSel=id;renderO();window.scrollTo(0,0);return}
+  if(a==='delL'){if(editL===id)sairEdicao();S.lancamentos=S.lancamentos.filter(x=>x.id!==id);toast('Lançamento removido',u)}
   if(a==='okT')togTarefa(id);
   if(a==='togH')togHabito(id,b.dataset.d);
   if(a==='delH'){S.rotina=S.rotina.filter(x=>x.id!==id);toast('Hábito removido',u)}
   if(a==='delM'){S.metas=S.metas.filter(x=>x.id!==id);toast('Meta removida',u)}
   if(a==='addM'){const m=S.metas.find(x=>x.id===id),inp=b.closest('.c').querySelector('input'),v=num(inp.value);if(!v)return;m.atual=Math.max(0,m.atual+v)}
   if(a==='delC'){S.config.categorias=S.config.categorias.filter(c=>c!==id)}
-  if(a==='pauF'){const f=S.fixas.find(x=>x.id===id);if(f){f.ativa=!f.ativa;if(f.ativa){const ant=addM(hoje().slice(0,7)+'-01',-1).slice(0,7);if(!f.gerado||f.gerado<ant)f.gerado=ant;gerarFixas()}toast(f.ativa?'Fixa retomada':'Fixa pausada: não entra nos próximos meses')}}
-  if(a==='delF'){S.fixas=S.fixas.filter(x=>x.id!==id);toast('Fixa removida (os lançamentos já feitos continuam)',u)}
+  if(a==='pauF'){const f=S.fixas.find(x=>x.id===id);if(f){f.ativa=!f.ativa;if(f.ativa){const ant=addM(hoje().slice(0,7)+'-01',-1).slice(0,7);if(f.inicio<=ant&&(!f.gerado||f.gerado<ant))f.gerado=ant;/* fixa que ainda vai começar continua no mês escolhido */gerarFixas()}toast(f.ativa?'Fixa retomada':'Fixa pausada: não entra nos próximos meses')}}
+  if(a==='delF'){if(editF===id)sairEdicaoF();S.fixas=S.fixas.filter(x=>x.id!==id);toast('Fixa removida (os lançamentos já feitos continuam)',u)}
   if(a==='delR'){S.config.regras.splice(+id,1)}
   persist();
 });
@@ -534,7 +635,7 @@ $('fotoDel').onclick=()=>{const u=snap();S.config.tema.foto='';persist();toast('
 /* ---------- render ---------- */
 function opts(list,sel,first){return (first!==undefined?`<option value="">${esc(first)}</option>`:'')+list.map(c=>`<option ${c===sel?'selected':''} value="${esc(c)}">${esc(c)}</option>`).join('')}
 const soma=(L,t)=>L.filter(l=>l.tipo===t).reduce((s,l)=>s+l.valor,0);
-const TIT={visao:null,lancamentos:['Lançamentos','Registre e encontre receitas e despesas.'],metas:['Metas','Acompanhe quanto falta para cada objetivo.'],rotina:['Rotina','Pequenos hábitos, todo dia.'],tarefas:['Tarefas','O que precisa ser feito, organizado por prazo.'],assistente:['Assistente IA','Opcional: conecte uma IA para automatizar o dia a dia.'],config:['Configurações','Personalize o app e cuide dos seus dados.']};
+const TIT={visao:null,lancamentos:['Lançamentos','Registre e encontre receitas e despesas.'],orcamento:['Orçamento','Quanto entra, quanto já tem destino e quanto deve sobrar.'],metas:['Metas','Acompanhe quanto falta para cada objetivo.'],rotina:['Rotina','Pequenos hábitos, todo dia.'],tarefas:['Tarefas','O que precisa ser feito, organizado por prazo.'],assistente:['Assistente IA','Opcional: conecte uma IA para automatizar o dia a dia.'],config:['Configurações','Personalize o app e cuide dos seus dados.']};
 function cabecalho(v){
   const nb=$('bNovo');nb.hidden=['lancamentos','assistente','config'].includes(v);nb.textContent=v==='tarefas'?'+ Nova tarefa':v==='rotina'?'+ Novo hábito':v==='metas'?'+ Nova meta':'+ Novo lançamento';
   if(TIT[v]){$('hT').textContent=TIT[v][0];$('hS').textContent=TIT[v][1];return}
@@ -556,8 +657,10 @@ function renderV(){
   serie=[];for(let k=5;k>=0;k--){const d=new Date(y,m-1-k,1),key=mesDe(d.getFullYear(),d.getMonth()+1),X=S.lancamentos.filter(l=>l.data.startsWith(key));serie.push({l:MESES[d.getMonth()],r:soma(X,'receita'),d:soma(X,'despesa')})}
   area.setAttribute('aria-label','Receitas e despesas dos últimos 6 meses: '+serie.map(s=>`${s.l}: receitas ${fmt(s.r)}, despesas ${fmt(s.d)}`).join('; '));
   drawArea();
-  const R=[...S.lancamentos].sort((a,b)=>b.data.localeCompare(a.data)).slice(0,5);
+  const R=S.lancamentos.filter(l=>l.data<=hoje()).sort((a,b)=>b.data.localeCompare(a.data)).slice(0,5);
   $('recent').innerHTML=R.length?R.map(l=>`<div class="tx">${av(l.categoria)}<div><b>${esc(l.descricao)}</b><small>${esc(l.categoria)} · ${esc(dBr(l.data))}</small></div><b class="num ${l.tipo==='receita'?'pos':''}">${l.tipo==='receita'?'+':'−'} ${esc(fmt(l.valor))}</b></div>`).join(''):'<div class="empty">Nenhum lançamento ainda.</div>';
+  const lim30=addD(hoje(),30),PX=[...S.lancamentos.filter(l=>l.data>hoje()),...S.fixas.filter(f=>f.ativa).map(f=>({...f,data:proxFixa(f)}))].filter(x=>x.data>hoje()&&x.data<=lim30).sort((a,b)=>a.data.localeCompare(b.data));
+  $('proxBox').hidden=!PX.length;$('prox').innerHTML=PX.slice(0,5).map(x=>contaRow(x,`${dBr(x.data)} · ${emDias(x.data)}`)).join('')+(PX.length>5?`<small style="color:var(--mut)">e mais ${PX.length-5}</small>`:'');
   const by={};L.filter(l=>l.tipo==='despesa').forEach(l=>by[l.categoria]=(by[l.categoria]||0)+l.valor);
   const O=S.config.orcamentos,nc=[...new Set([...Object.keys(by),...Object.keys(O).filter(c=>S.config.categorias.includes(c))])];
   const ord=nc.map(c=>[c,by[c]||0]).sort((a,b)=>b[1]-a[1]).slice(0,6);
@@ -571,11 +674,14 @@ function renderV(){
   $('oTar').innerHTML=TT.length?TT.slice(0,6).map(t=>linhaTarefa(t)).join(''):'<div class="empty">Nada para hoje.</div>';
 }
 function renderL(){
-  const q=$('q').value.toLowerCase(),fm=$('fMes').value,fc=$('fCat').value;
-  const L=S.lancamentos.filter(l=>(!q||l.descricao.toLowerCase().includes(q))&&(!fm||l.data.startsWith(fm))&&(!fc||l.categoria===fc)).sort((a,b)=>b.data.localeCompare(a.data));
+  const F=filtros(),T=hoje(),at=filtrosAtivos(F),L=filtrar(F).sort(ORDEM[$('fOrd').value]),r=soma(L,'receita'),d=soma(L,'despesa');
+  $('fDatas').hidden=F.per!=='@datas';$('fLimpar').hidden=!at.length;$('fChips').hidden=!at.length;
+  $('fChips').innerHTML=at.map(([k,t])=>`<button type="button" data-f="${k}" aria-label="Tirar filtro ${esc(t)}">${esc(t)} ×</button>`).join('');
+  $('fRes').hidden=!L.length;$('fRes').innerHTML=`<span><b>${L.length}</b> lançamento${L.length===1?'':'s'}</span><span>Receitas <b class="num pos">${esc(fmt(r))}</b></span><span>Despesas <b class="num neg">${esc(fmt(d))}</b></span><span>Saldo <b class="num">${esc(fmt(r-d))}</b></span>`;
   /* Só as primeiras linhas vão para a tela (o WebKitGTK sofre com 20 mil linhas); "Mostrar mais" carrega de 100 em 100. */
   $('lMais').hidden=L.length<=limL;$('lMais').textContent=`Mostrar mais (${L.length-limL} restantes)`;
-  $('tL').innerHTML=L.slice(0,limL).map(l=>`<tr><td><b>${esc(l.descricao)}</b>${l.fixa?'<span class="fixa">↻ fixa</span>':''}</td><td>${tag(l.categoria)}</td><td class="num">${esc(dBr(l.data))}</td><td class="r num ${l.tipo==='receita'?'pos':'neg'}"><b>${l.tipo==='receita'?'+':'−'} ${esc(fmt(l.valor))}</b></td><td class="r" style="white-space:nowrap"><button class="x" data-a="edL" data-id="${esc(l.id)}">Editar</button> <button class="x" data-a="delL" data-id="${esc(l.id)}">Remover</button></td></tr>`).join('');
+  $('tL').innerHTML=L.slice(0,limL).map(l=>`<tr><td data-l="Descrição"><b>${esc(l.descricao)}</b>${l.fixa?'<span class="fixa">↻ fixa</span>':''}${l.data>T?'<span class="fixa">previsto</span>':''}</td><td data-l="Categoria">${tag(l.categoria)}</td><td class="num" data-l="Data">${esc(dBr(l.data))}</td><td class="r num ${l.tipo==='receita'?'pos':'neg'}" data-l="Valor"><b>${l.tipo==='receita'?'+':'−'} ${esc(fmt(l.valor))}</b></td><td class="r lacts" data-l=""><button class="x" data-a="edL" data-id="${esc(l.id)}">Editar</button> <button class="x" data-a="delL" data-id="${esc(l.id)}">Remover</button></td></tr>`).join('');
+  $('eL').innerHTML=at.length?'Nenhum lançamento com esses filtros. <button type="button" class="link">Limpar filtros</button>':'Nenhum lançamento ainda. Registre o primeiro acima.';
   $('eL').hidden=L.length>0;
 }
 function renderR(){
@@ -594,14 +700,17 @@ function renderR(){
 }
 function render(){
   aplicarTema();
-  $('sampleNote').hidden=!S.exemplo;$('mes').value=mesSel;
+  $('sampleNote').hidden=!S.exemplo;$('mesT').textContent=nomeMes(mesSel);
   const cats=S.config.categorias,cur=$('lCat').value;$('lCat').innerHTML=opts(cats,cur,'Automática');
   const ms=[...new Set(S.lancamentos.map(l=>l.data.slice(0,7)))].sort().reverse(),fm=$('fMes').value,fc=$('fCat').value;
-  $('fMes').innerHTML=opts(ms,fm,'Todos os meses');[...$('fMes').options].forEach(o=>{if(o.value)o.textContent=nomeMes(o.value)});
+  if(fm&&!fm.startsWith('@')&&!ms.includes(fm))ms.unshift(fm);
+  const op=(v,t)=>`<option value="${esc(v)}" ${v===fm?'selected':''}>${esc(t)}</option>`;
+  $('fMes').innerHTML=op('','Todo o período')+`<optgroup label="Atalhos">${PERIODOS.map(p=>op(...p)).join('')}</optgroup>`+(ms.length?`<optgroup label="Por mês">${ms.map(m=>op(m,nomeMes(m))).join('')}</optgroup>`:'');
+  opcoesInicio(editF&&S.fixas.find(f=>f.id===editF)?.inicio);
   $('fCat').innerHTML=opts(cats,fc,'Todas as categorias');
   $('fxCat').innerHTML=opts(cats,$('fxCat').value,'Automática');
   if(!$('orcList').contains(document.activeElement))$('orcList').innerHTML=catsDespesa().map(c=>`<label>${esc(c)}<input inputmode="decimal" data-orc="${esc(c)}" value="${S.config.orcamentos[c]?esc(String(S.config.orcamentos[c]).replace('.',',')):''}" placeholder="sem limite" aria-label="Orçamento mensal de ${esc(c)}"></label>`).join('');
-  renderV();renderL();renderF();renderR();renderT();renderSenha();cabecalho(vista);
+  renderV();renderL();renderF();if(vista==='orcamento')renderO();renderR();renderT();renderSenha();cabecalho(vista);
   $('mList').innerHTML=S.metas.map(g=>{const p=Math.min(100,g.alvo?g.atual/g.alvo*100:0);return`<div class="c"><div class="rowring">${ring(p)}<div><h3>${esc(g.nome)}</h3><div style="color:var(--mut);font-size:14px;font-variant-numeric:tabular-nums">${esc(fmt(g.atual))} de ${esc(fmt(g.alvo))}</div><div class="num" style="font-size:13px;color:var(--vt)">Faltam ${esc(fmt(Math.max(0,g.alvo-g.atual)))}</div></div></div><div class="btns"><input inputmode="decimal" placeholder="Valor (− para tirar)" style="flex:1 1 140px;width:auto" aria-label="Valor"><button data-a="addM" data-id="${esc(g.id)}">Somar</button><button class="x" data-a="delM" data-id="${esc(g.id)}" style="min-height:44px">Remover</button></div></div>`}).join('');
   $('eM').hidden=S.metas.length>0;
   $('cNome').value=S.config.nome;$('cMoeda').value=S.config.moeda;
@@ -614,7 +723,7 @@ function render(){
 function rota(){const h=(location.hash||'#visao').slice(1);vista=TIT.hasOwnProperty(h)?h:'visao';
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+vista));
   document.querySelectorAll('.side a').forEach(a=>{const on=a.hash==='#'+vista;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
-  cabecalho(vista);if(vista==='visao')drawArea();window.scrollTo(0,0)}
+  cabecalho(vista);if(vista==='visao')drawArea();if(vista==='orcamento')renderO();window.scrollTo(0,0)}
 /* ---------- app instalado: carregar, senha, backups, alteração externa ---------- */
 const falhaTexto=e=>String(e&&e.message||e);
 /* Pede a senha até acertar (ou a pessoa escolher outro arquivo). Devolve o resultado de A.desbloquear ou null. */

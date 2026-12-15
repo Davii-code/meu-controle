@@ -24,7 +24,9 @@ No Firefox o app funciona, mas salvar vira um download manual, porque o Firefox 
 ## Experimentar com dados de exemplo
 - Configurações › Importar JSON › `exemplos/dados-exemplo.json`
 - Configurações › Conectar bancos › Importar › `exemplos/extrato-exemplo.ofx`
-- Lançamentos › Fixas do mês: cadastre aluguel, assinaturas e salário; entram sozinhos todo mês.
+- Lançamentos: filtre por tipo, período, categoria, valor e origem; o resumo soma só o que está filtrado.
+- Lançamentos › Fixas do mês: cadastre aluguel, assinaturas e salário; entram sozinhos todo mês. Dá para editar e escolher o mês em que começam.
+- Orçamento: receitas, contas e limites de cada mês, quanto deve sobrar e a projeção do ano.
 - Configurações › Orçamento por categoria: limite mensal, com aviso na visão geral quando passa.
 
 ## Conectar uma IA (opcional)
@@ -46,7 +48,7 @@ pip install -r testes/requirements.txt
 python -m playwright install chromium
 python -m pytest
 ```
-Resultado esperado: `95 passed`. Cada teste monta os próprios dados e usa a data fixa de 11/12/2026, então o resultado não depende do dia em que roda.
+Resultado esperado: `121 passed`. Cada teste monta os próprios dados e usa a data fixa de 11/12/2026, então o resultado não depende do dia em que roda.
 
 | Arquivo | O que cobre |
 |---|---|
@@ -58,6 +60,7 @@ Resultado esperado: `95 passed`. Cada teste monta os próprios dados e usa a dat
 | `testes/test_geral.py` | IA desligada, nenhuma requisição externa, volume de 20 mil lançamentos, celular 360 px |
 | `testes/test_app_instalado.py` | app instalado com o núcleo simulado: arquivo como única fonte, fila de gravação, arquivo danificado, alteração externa, Salvar como, Abrir, exportar, backups, senha, diagnóstico, feedback |
 | `testes/test_ia.py` | IA no app instalado: chave no cofre, migração da chave antiga, chamada pelo núcleo, validação das ações, erros dos provedores |
+| `testes/test_orcamento_filtros.py` | filtros dos lançamentos, edição de fixas, tela de orçamento e projeção do ano |
 | `testes/test_extras.py` | despesas fixas, orçamento por categoria, tabela paginada, foco nos diálogos e marcações para leitor de tela |
 
 Testes do núcleo Rust: `cd src-tauri && cargo test --lib` (gravação segura, backups, alteração externa, criptografia, registro de erros e contrato com cada provedor de IA, usando respostas gravadas em `src-tauri/src/fixtures`). No Linux é preciso `libwebkit2gtk-4.1-dev` e `libdbus-1-dev`.
